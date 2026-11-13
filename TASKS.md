@@ -1,0 +1,30 @@
+# Development milestones
+
+## Milestone 1 — Fictional 3D school viewer (complete)
+
+- [x] Establish school/building/floor/room geometry data types.
+- [x] Add a fictional two-floor school with rooms, partitions, doors, stairs,
+  and a marked entrance.
+- [x] Render the selected floor with orbit, pan, zoom, and reset controls.
+- [x] Add room selection, room search, and floor switching.
+- [x] Build a responsive desktop dashboard and mobile room-directory drawer.
+- [x] Configure Tailwind CSS using the Vite plugin.
+- [x] Add focused tests for room layout and map-data relationships.
+- [x] Document the architecture and project decisions.
+- [x] Verify the production build, tests, and lint.
+
+## Milestone 2 — Real campus data foundation (not started)
+
+- [ ] Define how administrators identify a school, building, and floor.
+- [ ] Design a validated import format for processed floor-plan geometry.
+- [ ] Add persistent storage for generated geometry and navigation metadata.
+
+## Milestone 3 — Plan upload and processing (not started)
+
+- [ ] Support floor-plan uploads and preview/validation.
+- [ ] Convert reviewed plans into the established structured map data.
+
+## Milestone 4 — Student wayfinding (not started)
+
+- [ ] Add route generation after a student selects a destination.
+- [ ] Evaluate indoor positioning only after map and route quality are proven.
