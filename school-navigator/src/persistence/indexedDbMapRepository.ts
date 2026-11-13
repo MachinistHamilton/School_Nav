@@ -9,11 +9,8 @@ import {
   type StoredSchoolMap,
   type UpdateMapResult,
 } from './mapRepository'
+import { MAPS_STORE, META_STORE, openSchoolNavigatorDatabase } from './indexedDb'
 
-const DATABASE_NAME = 'school-navigator'
-const DATABASE_VERSION = 1
-const MAPS_STORE = 'maps'
-const META_STORE = 'meta'
 const DEMO_SEEDED_KEY = 'demo-seeded'
 const LAST_OPENED_KEY = 'last-opened-id'
 
@@ -188,27 +185,6 @@ class IndexedDbMapLibrary implements MapLibrary {
   }
 
   private open(): Promise<IDBDatabase> {
-    return new Promise((resolve, reject) => {
-      const request = this.indexedDB.open(DATABASE_NAME, DATABASE_VERSION)
-      request.onupgradeneeded = () => {
-        const database = request.result
-        if (!database.objectStoreNames.contains(MAPS_STORE)) {
-          database.createObjectStore(MAPS_STORE, { keyPath: 'id' })
-        }
-        if (!database.objectStoreNames.contains(META_STORE)) {
-          database.createObjectStore(META_STORE, { keyPath: 'key' })
-        }
-      }
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => {
-        reject(new MapStorageError(
-          'Saved maps could not be opened. Check that this browser allows site data, then try again.',
-          request.error,
-        ))
-      }
-      request.onblocked = () => {
-        reject(new MapStorageError('Saved maps could not be opened because the database is in use in another tab.'))
-      }
-    })
+      return openSchoolNavigatorDatabase(this.indexedDB)
   }
 }

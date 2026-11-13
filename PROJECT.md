@@ -5,8 +5,10 @@
 School Navigator helps students find rooms and understand the layout of their
 school through a simple, interactive 3D map. The fictional two-floor campus
 establishes the user experience. Milestone 2A adds a versioned, validated map
-format, and Milestone 2B stores those maps in the browser so a saved school can
-be opened, imported, and exported without changing the viewer.
+format, and Milestone 2B stores those maps in the browser. Milestone 3A adds a
+local 2D floor-plan workspace so an administrator can upload a plan, measure a
+scale, and correct annotations. That editor is the review layer, not the
+long-term way schools create maps.
 
 ## Technology
 
@@ -16,7 +18,8 @@ be opened, imported, and exported without changing the viewer.
 - Tailwind CSS v4 through its Vite plugin, with component-specific CSS for the
   dashboard and map layout
 - Vitest for focused map-data and persistence tests
-- Browser IndexedDB for local map storage, behind a repository interface
+- Browser IndexedDB for local map storage and floor-plan drafts, behind repository interfaces
+- `pdfjs-dist` to rasterize the first page of a local PDF plan. The render scale is display-only and is never treated as a measurement.
 
 ## Architecture
 
@@ -45,8 +48,21 @@ be opened, imported, and exported without changing the viewer.
   and reports room selections. It draws axis-aligned room bounds and does not
   generate routes. It owns 3D geometry and camera controls, not school content.
 - `src/App.tsx` composes the responsive dashboard, search, floor selector, and
-  selected-room state. A Maps control opens the local library without changing
-  the 3D scene style.
+  selected-room state. Maps opens the published-map library. Plans opens the 2D
+  editor without changing the 3D scene style.
+- `src/editor/` holds the floor-plan workspace. Image pixels stay separate from
+  plan metres. Scale comes only from two image points and a user-supplied real
+  distance. Draft annotations reuse the map object types and `[x, z]` frame.
+  With scale 1, a later publisher can pass those metres through `mapPointToScene`.
+  Saving a draft does not publish a 3D map.
+- `src/persistence/planDraftRepository.ts` stores `school-navigator-plan-draft`
+  documents and image bytes in IndexedDB stores `plan-drafts` and `plan-images`.
+  The shared database is `school-navigator` version 2. Draft saves do not write
+  the published `maps` store.
+
+The intended later workflow is upload, automatic detection, administrator
+correction in this editor, low-poly 3D generation, then save and publish. Only
+upload, calibration, correction, and draft persistence exist now.
 
 The viewer isolates the chosen floor for readability. Rooms, doors, stairs,
 entrances, walkable spaces, and navigation nodes are data, so a later import
@@ -56,7 +72,8 @@ can provide the same shape.
 
 These are not part of the current milestone:
 
-- Administrator upload and conversion of PDF, PNG, or JPG floor plans
+- Automatic detection of walls, rooms, doors, stairs, and corridors from an uploaded plan
+- Publishing a reviewed draft as a complete 3D school map
 - Remote storage and authentication; local IndexedDB is the current store
 - Turn-by-turn indoor route generation from the stored navigation graph
 - Polygon rendering for non-rectangular room boundaries

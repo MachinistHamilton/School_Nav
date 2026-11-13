@@ -37,13 +37,27 @@ staircase must reciprocally reference the paired staircase on the other floor.
 ## Keep persistence local and behind a repository
 
 Saved maps are complete versioned JSON documents in IndexedDB (`school-navigator`,
-version 1), not React components or Three.js objects. `MapRepository` covers
+version 2), not React components or Three.js objects. `MapRepository` covers
 list, load, save, update, and delete so Supabase can replace IndexedDB later
 without changing the viewer. Save refuses an existing school id unless the
 caller passes `overwrite` after the user confirms. The demo is inserted only
 when the library is empty and has never been seeded; deleting it does not bring
-it back. There is still no backend, authentication, plan upload, route
-generation, or indoor positioning.
+it back. Floor-plan drafts use the same database but separate stores, so a draft
+save cannot overwrite a published school map.
+
+## Treat the floor-plan editor as a correction layer
+
+The long-term path is upload, automatic detection, administrator review,
+low-poly generation, then publish. Milestone 3A implements only the review
+workspace. Uploaded pixels are not metres. `metresPerPixel` is
+`realDistance / pixelDistance` from two chosen points. Image +y is down; plan
+`+Z` is north. Rotation is the counterclockwise angle from image-right to east
+in a y-up image frame. Zero means image-right is east and image-up is north.
+Recalibration does not rewrite existing metre annotations. A PDF is rasterized
+locally to a PNG of the first page and is not executed. Drafts use
+`school-navigator-plan-draft` version 1 and reuse wall, room, door, entrance,
+staircase, and walkable-space objects. Missing stair or room links are review
+warnings and do not block saving. This milestone does not generate a 3D map.
 
 ## Isolate the selected floor in the viewer
 

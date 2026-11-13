@@ -35,10 +35,23 @@
 - [x] Keep a repository interface separate from rendering and validation.
 - [x] Add a map library dialog while preserving room search, floor switching, and the 3D viewer.
 
-## Milestone 3 — Plan upload and processing (not started)
+## Milestone 3A — Floor-plan upload and editor (complete)
 
-- [ ] Support floor-plan uploads and preview/validation.
-- [ ] Convert reviewed plans into the established structured map data.
+- [x] Upload a local PNG, JPG, or first-page PDF and show it with zoom, pan, fit, reset, and opacity.
+- [x] Calibrate real-world scale from two image points and a measured distance. Do not infer dimensions from pixels, DPI, or PDF page size.
+- [x] Annotate walls, rooms, doors, entrances, stairs, and corridors in the existing plan-metre frame.
+- [x] Save and reopen drafts separately from published school maps.
+- [x] Keep the dashboard, room search, floor switching, and 3D viewer working.
+
+## Milestone 3B — Assisted plan interpretation (not started)
+
+- [ ] Detect structural features from an uploaded plan and place them in the same draft model for review.
+- [ ] Do not make the manual editor the primary way a school creates a map.
+
+## Milestone 3C — Publish a reviewed plan (not started)
+
+- [ ] Convert an approved draft into the versioned school-map format and a low-poly 3D model.
+- [ ] Validate the published map with the Milestone 2A rules before saving it.
 
 ## Milestone 4 — Student wayfinding (not started)
 
