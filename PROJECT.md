@@ -7,8 +7,10 @@ school through a simple, interactive 3D map. The fictional two-floor campus
 establishes the user experience. Milestone 2A adds a versioned, validated map
 format, and Milestone 2B stores those maps in the browser. Milestone 3A adds a
 local 2D floor-plan workspace so an administrator can upload a plan, measure a
-scale, and correct annotations. That editor is the review layer, not the
-long-term way schools create maps.
+scale, and correct annotations. Milestone 3B adds replaceable, browser-local
+detection of dark axis-aligned walls and simple rectangular rooms. Suggestions
+stay temporary until an administrator accepts them. The editor is the review
+layer, not the long-term way schools create maps.
 
 ## Technology
 
@@ -55,14 +57,22 @@ long-term way schools create maps.
   distance. Draft annotations reuse the map object types and `[x, z]` frame.
   With scale 1, a later publisher can pass those metres through `mapPointToScene`.
   Saving a draft does not publish a 3D map.
+  - `src/editor/detection/` suggests features without publishing a map.
+    `FloorPlanDetector` is the replaceable boundary. The `local-image` detector
+    runs off the UI thread when the browser allows a worker. It looks for dark
+    axis-aligned lines and enclosed rectangles, and it returns pixel geometry
+    plus confidence. Review conversion uses the calibrated `pixelToPlan`
+    transform and refuses to invent a scale. Accepted geometry becomes ordinary
+    draft walls and rooms. Unaccepted suggestions are not stored. A future AI
+    detector implements the same interface.
 - `src/persistence/planDraftRepository.ts` stores `school-navigator-plan-draft`
   documents and image bytes in IndexedDB stores `plan-drafts` and `plan-images`.
   The shared database is `school-navigator` version 2. Draft saves do not write
   the published `maps` store.
 
-The intended later workflow is upload, automatic detection, administrator
-correction in this editor, low-poly 3D generation, then save and publish. Only
-upload, calibration, correction, and draft persistence exist now.
+  The intended workflow is upload, automatic detection, administrator review,
+  low-poly generation, then save and publish. Local detection and review exist
+  now. 3D publishing does not.
 
 The viewer isolates the chosen floor for readability. Rooms, doors, stairs,
 entrances, walkable spaces, and navigation nodes are data, so a later import
@@ -72,7 +82,8 @@ can provide the same shape.
 
 These are not part of the current milestone:
 
-- Automatic detection of walls, rooms, doors, stairs, and corridors from an uploaded plan
+- Reliable detection of doors, stairs, entrances, corridors, and symbols
+- An AI-backed `FloorPlanDetector` for drawings the local line finder cannot read
 - Publishing a reviewed draft as a complete 3D school map
 - Remote storage and authentication; local IndexedDB is the current store
 - Turn-by-turn indoor route generation from the stored navigation graph

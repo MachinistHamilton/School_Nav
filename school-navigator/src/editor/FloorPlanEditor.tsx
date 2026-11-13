@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
-import { createIndexedDbPlanDraftRepository, planImageId, type PlanDraftRepository, type PlanDraftSummary, type PlanImageRecord } from '../persistence/planDraftRepository'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
+import { createIndexedDbPlanDraftRepository, planImageId, type PlanDraftRepository, type PlanImageRecord } from '../persistence/planDraftRepository'
 import { MapStorageError } from '../persistence/mapRepository'
 import { calibrateScale, imageCenterOrigin, pixelDistance, type ImagePoint } from './planCoordinates'
 import {
@@ -16,6 +16,12 @@ import {
 import { deleteAnnotation, updateDoor, updateEntrance, updateRoom, updateStaircase, updateWalkable, updateWall, type AnnotationRef } from './planAnnotations'
 import { openPlanFile } from './openPlanFile'
 import { PlanCanvas, type EditorTool } from './PlanCanvas'
+import { createDraftListStore } from './draftListStore'
+import { rasterizePlanImage } from './rasterizePlanImage'
+import { localImageDetector } from './detection/localImageDetector'
+import { runFloorPlanDetector } from './detection/runLocalDetector'
+import { acceptReviewProposals, convertDetectionProposals, rejectReviewProposals, type ReviewProposal } from './detection/proposalReview'
+import type { FloorPlanDetector } from './detection/types'
 import './FloorPlanEditor.css'
 
 const TOOLS: { id: EditorTool; label: string }[] = [
@@ -34,10 +40,13 @@ const TOOLS: { id: EditorTool; label: string }[] = [
 interface FloorPlanEditorProps {
   onClose: () => void
   repository?: PlanDraftRepository
+  detector?: FloorPlanDetector
 }
 
-export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
+export function FloorPlanEditor({ onClose, repository, detector = localImageDetector }: FloorPlanEditorProps) {
   const storage = useState(() => repository ?? createBrowserRepository())[0]
+  const draftStore = useState(() => createDraftListStore(storage))[0]
+  const draftList = useSyncExternalStore(draftStore.subscribe, draftStore.getSnapshot, draftStore.getSnapshot)
     const initial = useState(() => {
       const created = createFloorPlanDraft(createStableId('draft'))
       return { draft: created, key: snapshotKey(created, {}) }
@@ -48,7 +57,6 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({})
     const imageUrlsRef = useRef<Record<string, string>>({})
     const [savedKey, setSavedKey] = useState(initial.key)
-  const [drafts, setDrafts] = useState<PlanDraftSummary[]>([])
   const [tool, setTool] = useState<EditorTool>('calibrate')
   const [selection, setSelection] = useState<AnnotationRef | null>(null)
   const [clicks, setClicks] = useState<ImagePoint[]>([])
@@ -56,27 +64,21 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
   const [opacity, setOpacity] = useState(0.75)
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+      const [detecting, setDetecting] = useState(false)
+      const [proposals, setProposals] = useState<ReviewProposal[]>([])
+      const [checkedProposalIds, setCheckedProposalIds] = useState<string[]>([])
+      const detectionJob = useRef({ token: 0, controller: null as AbortController | null })
+      const detectedPixels = useRef(new Map<string, Awaited<ReturnType<FloorPlanDetector['detect']>>>())
 
   const floor = activeFloor(draft)
   const currentKey = snapshotKey(draft, images)
     const dirty = currentKey !== savedKey
   const review = useMemo(() => reviewPlanDraft(draft), [draft])
 
-  const refreshDrafts = useCallback(async () => {
-      if (!storage) return
-      try {
-        setDrafts(await storage.list())
-      } catch (error) {
-        setMessage(error instanceof MapStorageError ? error.message : 'Saved floor-plan drafts could not be listed.')
-      }
-    }, [storage])
-
-    useEffect(() => {
-    void refreshDrafts()
-    return () => {
-        Object.values(imageUrlsRef.current).forEach((url) => URL.revokeObjectURL(url))
-    }
-    }, [refreshDrafts])
+  useEffect(() => () => {
+      Object.values(imageUrlsRef.current).forEach((url) => URL.revokeObjectURL(url))
+      detectionJob.current.controller?.abort()
+    }, [])
 
   useEffect(() => {
     if (!dirty) return undefined
@@ -107,6 +109,85 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
     setDraft((current) => replaceFloor(current, next))
     setSelection(nextSelection)
   }
+
+    function clearSuggestions() {
+      detectionJob.current.token += 1
+      detectionJob.current.controller?.abort()
+      detectionJob.current.controller = null
+      setDetecting(false)
+      setProposals([])
+      setCheckedProposalIds([])
+    }
+
+    async function detectFeatures() {
+      if (!floor?.image || !images[floor.id]) {
+        setMessage('Upload a floor plan before detecting features.')
+        return
+      }
+      if (!floor.calibration.metresPerPixel) {
+        setMessage('Set a measured scale before detection can be placed on the map. Image resolution is not a scale.')
+        return
+      }
+      const bytes = images[floor.id]
+      const imageKey = `${floor.id}:${fingerprint(bytes)}`
+      const token = detectionJob.current.token + 1
+      detectionJob.current.token = token
+      detectionJob.current.controller?.abort()
+      const controller = new AbortController()
+      detectionJob.current.controller = controller
+      setDetecting(true)
+      setMessage('Detecting walls and rectangular rooms…')
+      try {
+        let detected = detectedPixels.current.get(imageKey)
+        if (!detected) {
+          const source = await rasterizePlanImage(bytes, floor.image.mediaType)
+          if (token !== detectionJob.current.token) return
+          detected = await runFloorPlanDetector(detector, source, controller.signal)
+          if (token !== detectionJob.current.token) return
+          detectedPixels.current.set(imageKey, detected)
+        }
+        const converted = convertDetectionProposals(detected.proposals, floor.calibration)
+        if (token !== detectionJob.current.token) return
+        if ('error' in converted) {
+          setProposals([])
+          setMessage(converted.error)
+          return
+        }
+        setProposals(converted.proposals)
+        setCheckedProposalIds([])
+        const note = [...detected.warnings, ...converted.warnings].find((warning) => warning.length > 0)
+        setMessage(converted.proposals.length
+          ? `Suggested ${converted.proposals.length} features. They stay temporary until you accept them. ${note ?? ''}`
+          : note ?? 'No confident walls or rooms were suggested.')
+      } catch (error) {
+        if (token !== detectionJob.current.token) return
+        setMessage(error instanceof Error ? error.message : 'Floor-plan detection failed.')
+      } finally {
+        if (token === detectionJob.current.token) setDetecting(false)
+      }
+    }
+
+    function acceptChecked() {
+      if (!floor || checkedProposalIds.length === 0) {
+        setMessage('Select one or more suggestions before accepting them.')
+        return
+      }
+      const result = acceptReviewProposals(floor, proposals, new Set(checkedProposalIds))
+      updateFloor(result.floor, null)
+      setProposals((current) => current.filter((proposal) => !result.acceptedIds.includes(proposal.id)))
+      setCheckedProposalIds([])
+      setMessage(result.skipped[0] ?? `Accepted ${result.acceptedIds.length} suggestion${result.acceptedIds.length === 1 ? '' : 's'}. Manual annotations were left in place.`)
+    }
+
+    function rejectChecked() {
+      if (checkedProposalIds.length === 0) {
+        setMessage('Select one or more suggestions before rejecting them.')
+        return
+      }
+      setProposals((current) => rejectReviewProposals(current, new Set(checkedProposalIds)))
+      setCheckedProposalIds([])
+      setMessage('Rejected suggestions were removed. They are not saved.')
+    }
 
   function applyImageUrl(floorId: string, bytes: ArrayBuffer, mediaType: string) {
     const url = URL.createObjectURL(new Blob([bytes], { type: mediaType }))
@@ -145,6 +226,7 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
       },
     })
     setClicks([])
+        clearSuggestions()
     setMessage('Plan image loaded. Set two reference points and the real distance before drawing. Pixel size is not a measurement.')
   }
 
@@ -195,7 +277,7 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
       }
       setSavedKey(snapshotKey(draft, images))
       setMessage('Draft saved. This does not publish a 3D school map.')
-      await refreshDrafts()
+            await draftStore.reload()
     } catch (error) {
       setMessage(error instanceof MapStorageError ? error.message : 'The floor-plan draft could not be saved.')
     } finally {
@@ -222,6 +304,7 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
       setSelection(null)
       setClicks([])
       setSavedKey(snapshotKey(stored.document, nextImages))
+            clearSuggestions()
       setMessage(`Reopened ${stored.document.name}.`)
     } catch (error) {
       setMessage(error instanceof MapStorageError ? error.message : 'The floor-plan draft could not be opened.')
@@ -241,6 +324,7 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
     setSelection(null)
     setClicks([])
       setSavedKey(snapshotKey(created, {}))
+          clearSuggestions()
     setMessage(null)
   }
 
@@ -250,6 +334,7 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
     setDraft({ ...draft, activeFloorId: created.id, floors: [...draft.floors, created] })
     setSelection(null)
     setClicks([])
+        clearSuggestions()
   }
 
   function close() {
@@ -281,11 +366,14 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
       <div className="plan-workspace">
         <aside className="plan-tools">
           <label className="field-label" htmlFor="plan-floor">Floor</label>
-          <select id="plan-floor" value={draft.activeFloorId} onChange={(event) => { setDraft({ ...draft, activeFloorId: event.target.value }); setSelection(null); setClicks([]) }}>
+          <select id="plan-floor" value={draft.activeFloorId} onChange={(event) => { setDraft({ ...draft, activeFloorId: event.target.value }); setSelection(null); setClicks([]); clearSuggestions() }}>
             {draft.floors.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
           <button type="button" onClick={addFloor}>Add floor</button>
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy}>Upload plan</button>
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy || detecting}>Upload plan</button>
+          <button type="button" title={floor?.calibration.metresPerPixel ? 'Suggest walls and rooms for review' : 'Set a measured scale before detecting features'} onClick={() => void detectFeatures()} disabled={busy || detecting || !floor?.image || !floor.calibration.metresPerPixel}>
+            {detecting ? 'Detecting…' : 'Detect features'}
+          </button>
           <input ref={fileInput} type="file" accept=".png,.jpg,.jpeg,.pdf,image/png,image/jpeg,application/pdf" hidden onChange={(event) => void onUpload(event)} />
           <div className="plan-tool-list" role="toolbar" aria-label="Annotation tools">
             {TOOLS.map((item) => (
@@ -304,13 +392,14 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
           <input id="plan-opacity" type="range" min={0.2} max={1} step={0.05} value={opacity} onChange={(event) => setOpacity(Number(event.target.value))} />
           <h2>Saved drafts</h2>
           <button type="button" onClick={newDraft}>New draft</button>
-          <ul>
-            {drafts.map((item) => (
+          {draftList.error && <p className="plan-message">{draftList.error}</p>}
+                    <ul>
+                      {draftList.summaries.map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => void reopen(item.id)}>{item.name}</button>
               </li>
             ))}
-            {drafts.length === 0 && <li>No saved drafts yet.</li>}
+                      {draftList.summaries.length === 0 && <li>No saved drafts yet.</li>}
           </ul>
         </aside>
         {floor && (
@@ -326,6 +415,9 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
             onSelect={setSelection}
             onFloorChange={(next, nextSelection) => updateFloor(next, nextSelection)}
             onMessage={setMessage}
+                        proposals={proposals}
+                        checkedProposalIds={checkedProposalIds}
+                        onToggleProposal={(id) => setCheckedProposalIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])}
           />
         )}
         <aside className="plan-properties">
@@ -407,6 +499,29 @@ export function FloorPlanEditor({ onClose, repository }: FloorPlanEditorProps) {
             </>
           )}
           {selection && floor && <button type="button" onClick={() => updateFloor(deleteAnnotation(floor, selection), null)}>Delete</button>}
+          {(proposals.length > 0 || detecting) && (
+            <section className="plan-suggestions">
+              <h3>Suggestions</h3>
+              <p>Dashed marks are not annotations until you accept them.</p>
+              <ul>
+                {proposals.map((proposal) => (
+                  <li key={proposal.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={checkedProposalIds.includes(proposal.id)}
+                        onChange={() => setCheckedProposalIds((current) => current.includes(proposal.id) ? current.filter((item) => item !== proposal.id) : [...current, proposal.id])}
+                      />
+                      {proposal.kind} · {Math.round(proposal.confidence * 100)}%
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" onClick={acceptChecked} disabled={checkedProposalIds.length === 0}>Accept selected</button>
+              <button type="button" onClick={rejectChecked} disabled={checkedProposalIds.length === 0}>Reject selected</button>
+              <button type="button" onClick={clearSuggestions} disabled={proposals.length === 0}>Clear suggestions</button>
+            </section>
+          )}
           {review.length > 0 && (
             <ul className="plan-review">
               {review.slice(0, 6).map((item) => <li key={`${item.path}:${item.message}`}>{item.message}</li>)}
@@ -424,6 +539,14 @@ function createBrowserRepository(): PlanDraftRepository | null {
   } catch {
     return null
   }
+}
+
+function fingerprint(bytes: ArrayBuffer): string {
+  const view = new Uint8Array(bytes)
+  let hash = 2166136261
+  const step = Math.max(1, Math.floor(view.length / 64))
+  for (let index = 0; index < view.length; index += step) hash = Math.imul(hash ^ view[index], 16777619)
+  return `${view.length}:${hash >>> 0}`
 }
 
 function snapshotKey(draft: FloorPlanDraft, images: Record<string, ArrayBuffer>): string {

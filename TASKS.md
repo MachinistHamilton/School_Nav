@@ -43,10 +43,12 @@
 - [x] Save and reopen drafts separately from published school maps.
 - [x] Keep the dashboard, room search, floor switching, and 3D viewer working.
 
-## Milestone 3B — Assisted plan interpretation (not started)
+## Milestone 3B — Assisted plan interpretation (complete)
 
-- [ ] Detect structural features from an uploaded plan and place them in the same draft model for review.
-- [ ] Do not make the manual editor the primary way a school creates a map.
+- [x] Detect dark axis-aligned walls and simple rectangular rooms from a calibrated plan.
+- [x] Review, accept, or reject suggestions without overwriting manual annotations or publishing a 3D map.
+- [x] Keep detection behind `FloorPlanDetector` so a later AI implementation can replace the local detector.
+- [x] Leave doors, stairs, entrances, corridors, and symbols for manual annotation.
 
 ## Milestone 3C — Publish a reviewed plan (not started)
 

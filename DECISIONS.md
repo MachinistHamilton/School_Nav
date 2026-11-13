@@ -59,6 +59,19 @@ locally to a PNG of the first page and is not executed. Drafts use
 staircase, and walkable-space objects. Missing stair or room links are review
 warnings and do not block saving. This milestone does not generate a 3D map.
 
+## Detect features as reviewable suggestions, not as a published map
+
+Local detection is a `FloorPlanDetector` named `local-image`. It thresholds a
+contrast-stretched grayscale image, clusters axis-aligned dark runs, and
+suggests walls and enclosed rectangles. It does not infer doors, stairs,
+entrances, corridors, or symbols, and it does not treat DPI or pixel size as
+scale. Conversion to plan metres uses the existing calibration and is disabled
+until that scale exists. Suggestions are temporary. Accepting one copies it
+through the existing wall and room helpers, skips near-duplicate walls and
+heavily overlapping rooms, and leaves manual annotations in place. Confidence
+and detector warnings are not fields on `school-navigator-map`. A later AI
+detector can implement `FloorPlanDetector` and return the same pixel proposals.
+
 ## Isolate the selected floor in the viewer
 
 The school has two floors, but only the selected floor is rendered at a time.

@@ -16,6 +16,7 @@ import {
   type AnnotationRef,
 } from './planAnnotations'
 import { isCalibrated, planToPixel, pixelToPlan, type ImagePoint } from './planCoordinates'
+import { hitTestReviewProposal, type ReviewProposal } from './detection/proposalReview'
 import type { Point2 } from '../types/school'
 import { createStableId, type FloorPlanSheet } from './planDraft'
 
@@ -33,6 +34,9 @@ interface PlanCanvasProps {
   onSelect: (selection: AnnotationRef | null) => void
   onFloorChange: (floor: FloorPlanSheet, selection: AnnotationRef | null) => void
   onMessage: (message: string | null) => void
+    proposals?: readonly ReviewProposal[]
+    checkedProposalIds?: readonly string[]
+    onToggleProposal?: (id: string) => void
 }
 
 interface ViewState {
@@ -53,6 +57,9 @@ export function PlanCanvas({
   onSelect,
   onFloorChange,
   onMessage,
+    proposals = [],
+    checkedProposalIds = [],
+    onToggleProposal,
 }: PlanCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<ViewState>({ zoom: 1, panX: 0, panY: 0 })
@@ -154,7 +161,13 @@ export function PlanCanvas({
         gesture.current = { type: 'resize-room', id: handle.id, corner: handle.corner, snapshot: shown }
         return
       }
-      const hit = hitTest(shown, plan)
+      const suggestion = hitTestReviewProposal(proposals, plan)
+            if (suggestion && onToggleProposal) {
+              onToggleProposal(suggestion.id)
+              onSelect(null)
+              return
+            }
+            const hit = hitTest(shown, plan)
       onSelect(hit)
       if (hit) gesture.current = { type: 'move', selection: hit, origin: plan, snapshot: shown }
       return
@@ -305,6 +318,7 @@ export function PlanCanvas({
               {isCalibrated(floor.calibration) && shown.staircases.map((staircase) => (
                 <polygon key={staircase.id} points={boxPoints(staircase.position, staircase.width, staircase.depth, floor.calibration)} className={classFor(selection, 'staircase', staircase.id, 'stairs')} />
               ))}
+              {isCalibrated(floor.calibration) && proposals.map((proposal) => suggestionShape(proposal, floor.calibration, checkedProposalIds.includes(proposal.id)))}
               {isCalibrated(floor.calibration) && shown.walls.map((wall) => {
                 const start = planToPixel(wall.start, floor.calibration)
                 const end = planToPixel(wall.end, floor.calibration)
@@ -366,6 +380,18 @@ function previewRectangle(floor: FloorPlanSheet, kind: 'room' | 'stairs' | 'corr
       ? addWalkable(withoutPreview, anchor, point, 'preview')
       : addRoom(withoutPreview, anchor, point, { room: 'preview', boundary: 'preview-boundary' })
   return 'error' in next ? floor : next
+}
+
+function suggestionShape(proposal: ReviewProposal, calibration: FloorPlanSheet['calibration'], checked: boolean) {
+  const className = `plan-suggestion${checked ? ' is-checked' : ''}`
+  if (proposal.kind === 'wall' && proposal.start && proposal.end) {
+    const start = planToPixel(proposal.start, calibration)
+    const end = planToPixel(proposal.end, calibration)
+    if (!start || !end) return null
+    return <line key={proposal.id} x1={start.x} y1={start.y} x2={end.x} y2={end.y} className={className} />
+  }
+  if (!proposal.corners) return null
+  return <polygon key={proposal.id} points={polygon(proposal.corners, calibration)} className={className} />
 }
 
 function classFor(selection: AnnotationRef | null, kind: AnnotationRef['kind'], id: string, className: string): string {

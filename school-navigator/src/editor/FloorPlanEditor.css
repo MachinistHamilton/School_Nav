@@ -206,6 +206,32 @@
   stroke-width: 2;
 }
 
+.plan-suggestion {
+  fill: #5c6b7a18;
+  stroke: #5c6b7a;
+  stroke-width: 2;
+  stroke-dasharray: 7 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.plan-suggestion.is-checked {
+  stroke: #316fae;
+  stroke-width: 3;
+}
+
+.plan-suggestions ul {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.plan-suggestions label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+}
+
 .plan-readout,
 .plan-empty {
   position: absolute;
