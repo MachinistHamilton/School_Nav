@@ -1,0 +1,2160 @@
+{
+  "format": "school-navigator-map",
+  "formatVersion": 1,
+  "schema": "urn:school-navigator:map:v1",
+  "school": {
+    "id": "school-willow-creek",
+    "name": "Willow Creek School",
+    "description": "A fictional two-floor school campus for interactive wayfinding.",
+    "formatVersion": 1,
+    "coordinateSystem": {
+      "units": "metres",
+      "scale": 1,
+      "xAxis": "east",
+      "zAxis": "north",
+      "elevationDatum": "building-ground"
+    },
+    "buildings": [
+      {
+        "id": "building-willow-creek",
+        "name": "Willow Creek School",
+        "width": 24,
+        "depth": 16,
+        "floors": [
+          {
+            "id": "floor-1",
+            "name": "Ground floor",
+            "level": 1,
+            "elevation": 0,
+            "width": 24,
+            "depth": 16,
+            "rooms": [
+              {
+                "id": "room-1-1",
+                "number": "101",
+                "name": "Reception",
+                "category": "Administration",
+                "position": [
+                  -9.375,
+                  -4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-1-1-boundary",
+                  "points": [
+                    [
+                      -12,
+                      -8
+                    ],
+                    [
+                      -6.75,
+                      -8
+                    ],
+                    [
+                      -6.75,
+                      -1.5
+                    ],
+                    [
+                      -12,
+                      -1.5
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-1-2",
+                "number": "102",
+                "name": "Main Office",
+                "category": "Administration",
+                "position": [
+                  -4.125,
+                  -4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-1-2-boundary",
+                  "points": [
+                    [
+                      -6.75,
+                      -8
+                    ],
+                    [
+                      -1.5,
+                      -8
+                    ],
+                    [
+                      -1.5,
+                      -1.5
+                    ],
+                    [
+                      -6.75,
+                      -1.5
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-1-3",
+                "number": "103",
+                "name": "Cafeteria",
+                "category": "Common area",
+                "position": [
+                  4.125,
+                  -4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-1-3-boundary",
+                  "points": [
+                    [
+                      1.5,
+                      -8
+                    ],
+                    [
+                      6.75,
+                      -8
+                    ],
+                    [
+                      6.75,
+                      -1.5
+                    ],
+                    [
+                      1.5,
+                      -1.5
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-1-4",
+                "number": "104",
+                "name": "Music Room",
+                "category": "Arts",
+                "position": [
+                  9.375,
+                  -4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-1-4-boundary",
+                  "points": [
+                    [
+                      6.75,
+                      -8
+                    ],
+                    [
+                      12,
+                      -8
+                    ],
+                    [
+                      12,
+                      -1.5
+                    ],
+                    [
+                      6.75,
+                      -1.5
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-1-5",
+                "number": "105",
+                "name": "Library",
+                "category": "Learning",
+                "position": [
+                  -9.375,
+                  4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-1-5-boundary",
+                  "points": [
+                    [
+                      -12,
+                      1.5
+                    ],
+                    [
+                      -6.75,
+                      1.5
+                    ],
+                    [
+                      -6.75,
+                      8
+                    ],
+                    [
+                      -12,
+                      8
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-1-6",
+                "number": "106",
+                "name": "Makerspace",
+                "category": "Learning",
+                "position": [
+                  -4.125,
+                  4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-1-6-boundary",
+                  "points": [
+                    [
+                      -6.75,
+                      1.5
+                    ],
+                    [
+                      -1.5,
+                      1.5
+                    ],
+                    [
+                      -1.5,
+                      8
+                    ],
+                    [
+                      -6.75,
+                      8
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-1-7",
+                "number": "107",
+                "name": "Science Lab",
+                "category": "Learning",
+                "position": [
+                  4.125,
+                  4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-1-7-boundary",
+                  "points": [
+                    [
+                      1.5,
+                      1.5
+                    ],
+                    [
+                      6.75,
+                      1.5
+                    ],
+                    [
+                      6.75,
+                      8
+                    ],
+                    [
+                      1.5,
+                      8
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-1-8",
+                "number": "108",
+                "name": "Student Services",
+                "category": "Student support",
+                "position": [
+                  9.375,
+                  4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-1-8-boundary",
+                  "points": [
+                    [
+                      6.75,
+                      1.5
+                    ],
+                    [
+                      12,
+                      1.5
+                    ],
+                    [
+                      12,
+                      8
+                    ],
+                    [
+                      6.75,
+                      8
+                    ]
+                  ]
+                }
+              }
+            ],
+            "walls": [
+              {
+                "id": "floor-1-north-exterior",
+                "start": [
+                  -12,
+                  8
+                ],
+                "end": [
+                  12,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-1-west-exterior",
+                "start": [
+                  -12,
+                  -8
+                ],
+                "end": [
+                  -12,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-1-east-exterior",
+                "start": [
+                  12,
+                  -8
+                ],
+                "end": [
+                  12,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-1-south-exterior-west",
+                "start": [
+                  -12,
+                  -8
+                ],
+                "end": [
+                  -1.4,
+                  -8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-1-south-entrance-opening",
+                "start": [
+                  -1.4,
+                  -8
+                ],
+                "end": [
+                  1.4,
+                  -8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-1-south-exterior-east",
+                "start": [
+                  1.4,
+                  -8
+                ],
+                "end": [
+                  12,
+                  -8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-1-west-room-split-south",
+                "start": [
+                  -6.75,
+                  -8
+                ],
+                "end": [
+                  -6.75,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-east-room-split-south",
+                "start": [
+                  6.75,
+                  -8
+                ],
+                "end": [
+                  6.75,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-west-room-split-north",
+                "start": [
+                  -6.75,
+                  1.5
+                ],
+                "end": [
+                  -6.75,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-east-room-split-north",
+                "start": [
+                  6.75,
+                  1.5
+                ],
+                "end": [
+                  6.75,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-south-room-wall-1",
+                "start": [
+                  -12,
+                  -1.5
+                ],
+                "end": [
+                  -6.75,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-north-room-wall-1",
+                "start": [
+                  -12,
+                  1.5
+                ],
+                "end": [
+                  -6.75,
+                  1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-south-room-wall-2",
+                "start": [
+                  -6.75,
+                  -1.5
+                ],
+                "end": [
+                  -1.5,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-north-room-wall-2",
+                "start": [
+                  -6.75,
+                  1.5
+                ],
+                "end": [
+                  -1.5,
+                  1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-south-room-wall-3",
+                "start": [
+                  1.5,
+                  -1.5
+                ],
+                "end": [
+                  6.75,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-north-room-wall-3",
+                "start": [
+                  1.5,
+                  1.5
+                ],
+                "end": [
+                  6.75,
+                  1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-south-room-wall-4",
+                "start": [
+                  6.75,
+                  -1.5
+                ],
+                "end": [
+                  12,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-1-north-room-wall-4",
+                "start": [
+                  6.75,
+                  1.5
+                ],
+                "end": [
+                  12,
+                  1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              }
+            ],
+            "doors": [
+              {
+                "id": "floor-1-south-room-wall-1-door",
+                "wallId": "floor-1-south-room-wall-1",
+                "roomId": "room-1-1",
+                "position": [
+                  -9.375,
+                  -1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-1-north-room-wall-1-door",
+                "wallId": "floor-1-north-room-wall-1",
+                "roomId": "room-1-5",
+                "position": [
+                  -9.375,
+                  1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-1-south-room-wall-2-door",
+                "wallId": "floor-1-south-room-wall-2",
+                "roomId": "room-1-2",
+                "position": [
+                  -4.125,
+                  -1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-1-north-room-wall-2-door",
+                "wallId": "floor-1-north-room-wall-2",
+                "roomId": "room-1-6",
+                "position": [
+                  -4.125,
+                  1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-1-south-room-wall-3-door",
+                "wallId": "floor-1-south-room-wall-3",
+                "roomId": "room-1-3",
+                "position": [
+                  4.125,
+                  -1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-1-north-room-wall-3-door",
+                "wallId": "floor-1-north-room-wall-3",
+                "roomId": "room-1-7",
+                "position": [
+                  4.125,
+                  1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-1-south-room-wall-4-door",
+                "wallId": "floor-1-south-room-wall-4",
+                "roomId": "room-1-4",
+                "position": [
+                  9.375,
+                  -1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-1-north-room-wall-4-door",
+                "wallId": "floor-1-north-room-wall-4",
+                "roomId": "room-1-8",
+                "position": [
+                  9.375,
+                  1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-1-entrance-door",
+                "wallId": "floor-1-south-entrance-opening",
+                "position": [
+                  0,
+                  -8
+                ],
+                "width": 2.8,
+                "kind": "entrance"
+              }
+            ],
+            "staircases": [
+              {
+                "id": "floor-1-staircase",
+                "name": "Main staircase",
+                "position": [
+                  9.5,
+                  0
+                ],
+                "width": 2.1,
+                "depth": 2.4,
+                "steps": 8,
+                "connectsToFloorId": "floor-2",
+                "connectsToStaircaseId": "floor-2-staircase"
+              }
+            ],
+            "entrances": [
+              {
+                "id": "floor-1-entrance",
+                "name": "Main entrance",
+                "position": [
+                  0,
+                  -8.65
+                ],
+                "width": 2.8,
+                "depth": 1.3,
+                "facing": "south",
+                "doorId": "floor-1-entrance-door"
+              }
+            ],
+            "walkableSpaces": [
+              {
+                "id": "floor-1-corridor",
+                "name": "Central corridor",
+                "kind": "corridor",
+                "boundary": [
+                  [
+                    -12,
+                    -1.5
+                  ],
+                  [
+                    12,
+                    -1.5
+                  ],
+                  [
+                    12,
+                    1.5
+                  ],
+                  [
+                    -12,
+                    1.5
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "floor-2",
+            "name": "Upper floor",
+            "level": 2,
+            "elevation": 3.2,
+            "width": 24,
+            "depth": 16,
+            "rooms": [
+              {
+                "id": "room-2-1",
+                "number": "201",
+                "name": "Reception",
+                "category": "Administration",
+                "position": [
+                  -9.375,
+                  -4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-2-1-boundary",
+                  "points": [
+                    [
+                      -12,
+                      -8
+                    ],
+                    [
+                      -6.75,
+                      -8
+                    ],
+                    [
+                      -6.75,
+                      -1.5
+                    ],
+                    [
+                      -12,
+                      -1.5
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-2-2",
+                "number": "202",
+                "name": "Main Office",
+                "category": "Administration",
+                "position": [
+                  -4.125,
+                  -4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-2-2-boundary",
+                  "points": [
+                    [
+                      -6.75,
+                      -8
+                    ],
+                    [
+                      -1.5,
+                      -8
+                    ],
+                    [
+                      -1.5,
+                      -1.5
+                    ],
+                    [
+                      -6.75,
+                      -1.5
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-2-3",
+                "number": "203",
+                "name": "Cafeteria",
+                "category": "Common area",
+                "position": [
+                  4.125,
+                  -4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-2-3-boundary",
+                  "points": [
+                    [
+                      1.5,
+                      -8
+                    ],
+                    [
+                      6.75,
+                      -8
+                    ],
+                    [
+                      6.75,
+                      -1.5
+                    ],
+                    [
+                      1.5,
+                      -1.5
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-2-4",
+                "number": "204",
+                "name": "Music Room",
+                "category": "Arts",
+                "position": [
+                  9.375,
+                  -4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-2-4-boundary",
+                  "points": [
+                    [
+                      6.75,
+                      -8
+                    ],
+                    [
+                      12,
+                      -8
+                    ],
+                    [
+                      12,
+                      -1.5
+                    ],
+                    [
+                      6.75,
+                      -1.5
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-2-5",
+                "number": "205",
+                "name": "Library",
+                "category": "Learning",
+                "position": [
+                  -9.375,
+                  4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-2-5-boundary",
+                  "points": [
+                    [
+                      -12,
+                      1.5
+                    ],
+                    [
+                      -6.75,
+                      1.5
+                    ],
+                    [
+                      -6.75,
+                      8
+                    ],
+                    [
+                      -12,
+                      8
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-2-6",
+                "number": "206",
+                "name": "Makerspace",
+                "category": "Learning",
+                "position": [
+                  -4.125,
+                  4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-2-6-boundary",
+                  "points": [
+                    [
+                      -6.75,
+                      1.5
+                    ],
+                    [
+                      -1.5,
+                      1.5
+                    ],
+                    [
+                      -1.5,
+                      8
+                    ],
+                    [
+                      -6.75,
+                      8
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-2-7",
+                "number": "207",
+                "name": "Science Lab",
+                "category": "Learning",
+                "position": [
+                  4.125,
+                  4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-2-7-boundary",
+                  "points": [
+                    [
+                      1.5,
+                      1.5
+                    ],
+                    [
+                      6.75,
+                      1.5
+                    ],
+                    [
+                      6.75,
+                      8
+                    ],
+                    [
+                      1.5,
+                      8
+                    ]
+                  ]
+                }
+              },
+              {
+                "id": "room-2-8",
+                "number": "208",
+                "name": "Student Services",
+                "category": "Student support",
+                "position": [
+                  9.375,
+                  4.75
+                ],
+                "width": 5.25,
+                "depth": 6.5,
+                "boundary": {
+                  "id": "room-2-8-boundary",
+                  "points": [
+                    [
+                      6.75,
+                      1.5
+                    ],
+                    [
+                      12,
+                      1.5
+                    ],
+                    [
+                      12,
+                      8
+                    ],
+                    [
+                      6.75,
+                      8
+                    ]
+                  ]
+                }
+              }
+            ],
+            "walls": [
+              {
+                "id": "floor-2-north-exterior",
+                "start": [
+                  -12,
+                  8
+                ],
+                "end": [
+                  12,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-2-west-exterior",
+                "start": [
+                  -12,
+                  -8
+                ],
+                "end": [
+                  -12,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-2-east-exterior",
+                "start": [
+                  12,
+                  -8
+                ],
+                "end": [
+                  12,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-2-south-exterior-west",
+                "start": [
+                  -12,
+                  -8
+                ],
+                "end": [
+                  -1.4,
+                  -8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-2-south-entrance-opening",
+                "start": [
+                  -1.4,
+                  -8
+                ],
+                "end": [
+                  1.4,
+                  -8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-2-south-exterior-east",
+                "start": [
+                  1.4,
+                  -8
+                ],
+                "end": [
+                  12,
+                  -8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "exterior"
+              },
+              {
+                "id": "floor-2-west-room-split-south",
+                "start": [
+                  -6.75,
+                  -8
+                ],
+                "end": [
+                  -6.75,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-east-room-split-south",
+                "start": [
+                  6.75,
+                  -8
+                ],
+                "end": [
+                  6.75,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-west-room-split-north",
+                "start": [
+                  -6.75,
+                  1.5
+                ],
+                "end": [
+                  -6.75,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-east-room-split-north",
+                "start": [
+                  6.75,
+                  1.5
+                ],
+                "end": [
+                  6.75,
+                  8
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-south-room-wall-1",
+                "start": [
+                  -12,
+                  -1.5
+                ],
+                "end": [
+                  -6.75,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-north-room-wall-1",
+                "start": [
+                  -12,
+                  1.5
+                ],
+                "end": [
+                  -6.75,
+                  1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-south-room-wall-2",
+                "start": [
+                  -6.75,
+                  -1.5
+                ],
+                "end": [
+                  -1.5,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-north-room-wall-2",
+                "start": [
+                  -6.75,
+                  1.5
+                ],
+                "end": [
+                  -1.5,
+                  1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-south-room-wall-3",
+                "start": [
+                  1.5,
+                  -1.5
+                ],
+                "end": [
+                  6.75,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-north-room-wall-3",
+                "start": [
+                  1.5,
+                  1.5
+                ],
+                "end": [
+                  6.75,
+                  1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-south-room-wall-4",
+                "start": [
+                  6.75,
+                  -1.5
+                ],
+                "end": [
+                  12,
+                  -1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              },
+              {
+                "id": "floor-2-north-room-wall-4",
+                "start": [
+                  6.75,
+                  1.5
+                ],
+                "end": [
+                  12,
+                  1.5
+                ],
+                "height": 2.8,
+                "thickness": 0.18,
+                "kind": "partition"
+              }
+            ],
+            "doors": [
+              {
+                "id": "floor-2-south-room-wall-1-door",
+                "wallId": "floor-2-south-room-wall-1",
+                "roomId": "room-2-1",
+                "position": [
+                  -9.375,
+                  -1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-2-north-room-wall-1-door",
+                "wallId": "floor-2-north-room-wall-1",
+                "roomId": "room-2-5",
+                "position": [
+                  -9.375,
+                  1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-2-south-room-wall-2-door",
+                "wallId": "floor-2-south-room-wall-2",
+                "roomId": "room-2-2",
+                "position": [
+                  -4.125,
+                  -1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-2-north-room-wall-2-door",
+                "wallId": "floor-2-north-room-wall-2",
+                "roomId": "room-2-6",
+                "position": [
+                  -4.125,
+                  1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-2-south-room-wall-3-door",
+                "wallId": "floor-2-south-room-wall-3",
+                "roomId": "room-2-3",
+                "position": [
+                  4.125,
+                  -1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-2-north-room-wall-3-door",
+                "wallId": "floor-2-north-room-wall-3",
+                "roomId": "room-2-7",
+                "position": [
+                  4.125,
+                  1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-2-south-room-wall-4-door",
+                "wallId": "floor-2-south-room-wall-4",
+                "roomId": "room-2-4",
+                "position": [
+                  9.375,
+                  -1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-2-north-room-wall-4-door",
+                "wallId": "floor-2-north-room-wall-4",
+                "roomId": "room-2-8",
+                "position": [
+                  9.375,
+                  1.5
+                ],
+                "width": 1.1,
+                "kind": "room"
+              },
+              {
+                "id": "floor-2-entrance-door",
+                "wallId": "floor-2-south-entrance-opening",
+                "position": [
+                  0,
+                  -8
+                ],
+                "width": 2.8,
+                "kind": "entrance"
+              }
+            ],
+            "staircases": [
+              {
+                "id": "floor-2-staircase",
+                "name": "Main staircase",
+                "position": [
+                  9.5,
+                  0
+                ],
+                "width": 2.1,
+                "depth": 2.4,
+                "steps": 8,
+                "connectsToFloorId": "floor-1",
+                "connectsToStaircaseId": "floor-1-staircase"
+              }
+            ],
+            "entrances": [
+              {
+                "id": "floor-2-entrance",
+                "name": "Main entrance",
+                "position": [
+                  0,
+                  -8.65
+                ],
+                "width": 2.8,
+                "depth": 1.3,
+                "facing": "south",
+                "doorId": "floor-2-entrance-door"
+              }
+            ],
+            "walkableSpaces": [
+              {
+                "id": "floor-2-corridor",
+                "name": "Central corridor",
+                "kind": "corridor",
+                "boundary": [
+                  [
+                    -12,
+                    -1.5
+                  ],
+                  [
+                    12,
+                    -1.5
+                  ],
+                  [
+                    12,
+                    1.5
+                  ],
+                  [
+                    -12,
+                    1.5
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "navigation": {
+      "nodes": [
+        {
+          "id": "node-floor-1-corridor-west",
+          "floorId": "floor-1",
+          "position": [
+            -9.375,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-1-corridor"
+        },
+        {
+          "id": "node-floor-1-corridor-mid-west",
+          "floorId": "floor-1",
+          "position": [
+            -4.125,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-1-corridor"
+        },
+        {
+          "id": "node-floor-1-corridor-center",
+          "floorId": "floor-1",
+          "position": [
+            0,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-1-corridor"
+        },
+        {
+          "id": "node-floor-1-corridor-mid-east",
+          "floorId": "floor-1",
+          "position": [
+            4.125,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-1-corridor"
+        },
+        {
+          "id": "node-floor-1-corridor-east",
+          "floorId": "floor-1",
+          "position": [
+            9.375,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-1-corridor"
+        },
+        {
+          "id": "node-room-1-1",
+          "floorId": "floor-1",
+          "position": [
+            -9.375,
+            -4.75
+          ],
+          "kind": "room",
+          "refId": "room-1-1"
+        },
+        {
+          "id": "node-floor-1-south-room-wall-1-door",
+          "floorId": "floor-1",
+          "position": [
+            -9.375,
+            -1.5
+          ],
+          "kind": "door",
+          "refId": "floor-1-south-room-wall-1-door"
+        },
+        {
+          "id": "node-room-1-5",
+          "floorId": "floor-1",
+          "position": [
+            -9.375,
+            4.75
+          ],
+          "kind": "room",
+          "refId": "room-1-5"
+        },
+        {
+          "id": "node-floor-1-north-room-wall-1-door",
+          "floorId": "floor-1",
+          "position": [
+            -9.375,
+            1.5
+          ],
+          "kind": "door",
+          "refId": "floor-1-north-room-wall-1-door"
+        },
+        {
+          "id": "node-room-1-2",
+          "floorId": "floor-1",
+          "position": [
+            -4.125,
+            -4.75
+          ],
+          "kind": "room",
+          "refId": "room-1-2"
+        },
+        {
+          "id": "node-floor-1-south-room-wall-2-door",
+          "floorId": "floor-1",
+          "position": [
+            -4.125,
+            -1.5
+          ],
+          "kind": "door",
+          "refId": "floor-1-south-room-wall-2-door"
+        },
+        {
+          "id": "node-room-1-6",
+          "floorId": "floor-1",
+          "position": [
+            -4.125,
+            4.75
+          ],
+          "kind": "room",
+          "refId": "room-1-6"
+        },
+        {
+          "id": "node-floor-1-north-room-wall-2-door",
+          "floorId": "floor-1",
+          "position": [
+            -4.125,
+            1.5
+          ],
+          "kind": "door",
+          "refId": "floor-1-north-room-wall-2-door"
+        },
+        {
+          "id": "node-room-1-3",
+          "floorId": "floor-1",
+          "position": [
+            4.125,
+            -4.75
+          ],
+          "kind": "room",
+          "refId": "room-1-3"
+        },
+        {
+          "id": "node-floor-1-south-room-wall-3-door",
+          "floorId": "floor-1",
+          "position": [
+            4.125,
+            -1.5
+          ],
+          "kind": "door",
+          "refId": "floor-1-south-room-wall-3-door"
+        },
+        {
+          "id": "node-room-1-7",
+          "floorId": "floor-1",
+          "position": [
+            4.125,
+            4.75
+          ],
+          "kind": "room",
+          "refId": "room-1-7"
+        },
+        {
+          "id": "node-floor-1-north-room-wall-3-door",
+          "floorId": "floor-1",
+          "position": [
+            4.125,
+            1.5
+          ],
+          "kind": "door",
+          "refId": "floor-1-north-room-wall-3-door"
+        },
+        {
+          "id": "node-room-1-4",
+          "floorId": "floor-1",
+          "position": [
+            9.375,
+            -4.75
+          ],
+          "kind": "room",
+          "refId": "room-1-4"
+        },
+        {
+          "id": "node-floor-1-south-room-wall-4-door",
+          "floorId": "floor-1",
+          "position": [
+            9.375,
+            -1.5
+          ],
+          "kind": "door",
+          "refId": "floor-1-south-room-wall-4-door"
+        },
+        {
+          "id": "node-room-1-8",
+          "floorId": "floor-1",
+          "position": [
+            9.375,
+            4.75
+          ],
+          "kind": "room",
+          "refId": "room-1-8"
+        },
+        {
+          "id": "node-floor-1-north-room-wall-4-door",
+          "floorId": "floor-1",
+          "position": [
+            9.375,
+            1.5
+          ],
+          "kind": "door",
+          "refId": "floor-1-north-room-wall-4-door"
+        },
+        {
+          "id": "node-floor-1-entrance",
+          "floorId": "floor-1",
+          "position": [
+            0,
+            -8.65
+          ],
+          "kind": "entrance",
+          "refId": "floor-1-entrance"
+        },
+        {
+          "id": "node-floor-1-entrance-door",
+          "floorId": "floor-1",
+          "position": [
+            0,
+            -8
+          ],
+          "kind": "door",
+          "refId": "floor-1-entrance-door"
+        },
+        {
+          "id": "node-floor-1-staircase",
+          "floorId": "floor-1",
+          "position": [
+            9.5,
+            0
+          ],
+          "kind": "stair",
+          "refId": "floor-1-staircase"
+        },
+        {
+          "id": "node-floor-2-corridor-west",
+          "floorId": "floor-2",
+          "position": [
+            -9.375,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-2-corridor"
+        },
+        {
+          "id": "node-floor-2-corridor-mid-west",
+          "floorId": "floor-2",
+          "position": [
+            -4.125,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-2-corridor"
+        },
+        {
+          "id": "node-floor-2-corridor-center",
+          "floorId": "floor-2",
+          "position": [
+            0,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-2-corridor"
+        },
+        {
+          "id": "node-floor-2-corridor-mid-east",
+          "floorId": "floor-2",
+          "position": [
+            4.125,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-2-corridor"
+        },
+        {
+          "id": "node-floor-2-corridor-east",
+          "floorId": "floor-2",
+          "position": [
+            9.375,
+            0
+          ],
+          "kind": "corridor",
+          "refId": "floor-2-corridor"
+        },
+        {
+          "id": "node-room-2-1",
+          "floorId": "floor-2",
+          "position": [
+            -9.375,
+            -4.75
+          ],
+          "kind": "room",
+          "refId": "room-2-1"
+        },
+        {
+          "id": "node-floor-2-south-room-wall-1-door",
+          "floorId": "floor-2",
+          "position": [
+            -9.375,
+            -1.5
+          ],
+          "kind": "door",
+          "refId": "floor-2-south-room-wall-1-door"
+        },
+        {
+          "id": "node-room-2-5",
+          "floorId": "floor-2",
+          "position": [
+            -9.375,
+            4.75
+          ],
+          "kind": "room",
+          "refId": "room-2-5"
+        },
+        {
+          "id": "node-floor-2-north-room-wall-1-door",
+          "floorId": "floor-2",
+          "position": [
+            -9.375,
+            1.5
+          ],
+          "kind": "door",
+          "refId": "floor-2-north-room-wall-1-door"
+        },
+        {
+          "id": "node-room-2-2",
+          "floorId": "floor-2",
+          "position": [
+            -4.125,
+            -4.75
+          ],
+          "kind": "room",
+          "refId": "room-2-2"
+        },
+        {
+          "id": "node-floor-2-south-room-wall-2-door",
+          "floorId": "floor-2",
+          "position": [
+            -4.125,
+            -1.5
+          ],
+          "kind": "door",
+          "refId": "floor-2-south-room-wall-2-door"
+        },
+        {
+          "id": "node-room-2-6",
+          "floorId": "floor-2",
+          "position": [
+            -4.125,
+            4.75
+          ],
+          "kind": "room",
+          "refId": "room-2-6"
+        },
+        {
+          "id": "node-floor-2-north-room-wall-2-door",
+          "floorId": "floor-2",
+          "position": [
+            -4.125,
+            1.5
+          ],
+          "kind": "door",
+          "refId": "floor-2-north-room-wall-2-door"
+        },
+        {
+          "id": "node-room-2-3",
+          "floorId": "floor-2",
+          "position": [
+            4.125,
+            -4.75
+          ],
+          "kind": "room",
+          "refId": "room-2-3"
+        },
+        {
+          "id": "node-floor-2-south-room-wall-3-door",
+          "floorId": "floor-2",
+          "position": [
+            4.125,
+            -1.5
+          ],
+          "kind": "door",
+          "refId": "floor-2-south-room-wall-3-door"
+        },
+        {
+          "id": "node-room-2-7",
+          "floorId": "floor-2",
+          "position": [
+            4.125,
+            4.75
+          ],
+          "kind": "room",
+          "refId": "room-2-7"
+        },
+        {
+          "id": "node-floor-2-north-room-wall-3-door",
+          "floorId": "floor-2",
+          "position": [
+            4.125,
+            1.5
+          ],
+          "kind": "door",
+          "refId": "floor-2-north-room-wall-3-door"
+        },
+        {
+          "id": "node-room-2-4",
+          "floorId": "floor-2",
+          "position": [
+            9.375,
+            -4.75
+          ],
+          "kind": "room",
+          "refId": "room-2-4"
+        },
+        {
+          "id": "node-floor-2-south-room-wall-4-door",
+          "floorId": "floor-2",
+          "position": [
+            9.375,
+            -1.5
+          ],
+          "kind": "door",
+          "refId": "floor-2-south-room-wall-4-door"
+        },
+        {
+          "id": "node-room-2-8",
+          "floorId": "floor-2",
+          "position": [
+            9.375,
+            4.75
+          ],
+          "kind": "room",
+          "refId": "room-2-8"
+        },
+        {
+          "id": "node-floor-2-north-room-wall-4-door",
+          "floorId": "floor-2",
+          "position": [
+            9.375,
+            1.5
+          ],
+          "kind": "door",
+          "refId": "floor-2-north-room-wall-4-door"
+        },
+        {
+          "id": "node-floor-2-entrance",
+          "floorId": "floor-2",
+          "position": [
+            0,
+            -8.65
+          ],
+          "kind": "entrance",
+          "refId": "floor-2-entrance"
+        },
+        {
+          "id": "node-floor-2-entrance-door",
+          "floorId": "floor-2",
+          "position": [
+            0,
+            -8
+          ],
+          "kind": "door",
+          "refId": "floor-2-entrance-door"
+        },
+        {
+          "id": "node-floor-2-staircase",
+          "floorId": "floor-2",
+          "position": [
+            9.5,
+            0
+          ],
+          "kind": "stair",
+          "refId": "floor-2-staircase"
+        }
+      ],
+      "edges": [
+        {
+          "id": "edge-floor-1-corridor-1",
+          "fromNodeId": "node-floor-1-corridor-west",
+          "toNodeId": "node-floor-1-corridor-mid-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-1-corridor-2",
+          "fromNodeId": "node-floor-1-corridor-mid-west",
+          "toNodeId": "node-floor-1-corridor-center",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-1-corridor-3",
+          "fromNodeId": "node-floor-1-corridor-center",
+          "toNodeId": "node-floor-1-corridor-mid-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-1-corridor-4",
+          "fromNodeId": "node-floor-1-corridor-mid-east",
+          "toNodeId": "node-floor-1-corridor-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-1-1-door",
+          "fromNodeId": "node-room-1-1",
+          "toNodeId": "node-floor-1-south-room-wall-1-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-south-room-wall-1-door-corridor",
+          "fromNodeId": "node-floor-1-south-room-wall-1-door",
+          "toNodeId": "node-floor-1-corridor-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-1-5-door",
+          "fromNodeId": "node-room-1-5",
+          "toNodeId": "node-floor-1-north-room-wall-1-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-north-room-wall-1-door-corridor",
+          "fromNodeId": "node-floor-1-north-room-wall-1-door",
+          "toNodeId": "node-floor-1-corridor-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-1-2-door",
+          "fromNodeId": "node-room-1-2",
+          "toNodeId": "node-floor-1-south-room-wall-2-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-south-room-wall-2-door-corridor",
+          "fromNodeId": "node-floor-1-south-room-wall-2-door",
+          "toNodeId": "node-floor-1-corridor-mid-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-1-6-door",
+          "fromNodeId": "node-room-1-6",
+          "toNodeId": "node-floor-1-north-room-wall-2-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-north-room-wall-2-door-corridor",
+          "fromNodeId": "node-floor-1-north-room-wall-2-door",
+          "toNodeId": "node-floor-1-corridor-mid-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-1-3-door",
+          "fromNodeId": "node-room-1-3",
+          "toNodeId": "node-floor-1-south-room-wall-3-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-south-room-wall-3-door-corridor",
+          "fromNodeId": "node-floor-1-south-room-wall-3-door",
+          "toNodeId": "node-floor-1-corridor-mid-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-1-7-door",
+          "fromNodeId": "node-room-1-7",
+          "toNodeId": "node-floor-1-north-room-wall-3-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-north-room-wall-3-door-corridor",
+          "fromNodeId": "node-floor-1-north-room-wall-3-door",
+          "toNodeId": "node-floor-1-corridor-mid-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-1-4-door",
+          "fromNodeId": "node-room-1-4",
+          "toNodeId": "node-floor-1-south-room-wall-4-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-south-room-wall-4-door-corridor",
+          "fromNodeId": "node-floor-1-south-room-wall-4-door",
+          "toNodeId": "node-floor-1-corridor-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-1-8-door",
+          "fromNodeId": "node-room-1-8",
+          "toNodeId": "node-floor-1-north-room-wall-4-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-north-room-wall-4-door-corridor",
+          "fromNodeId": "node-floor-1-north-room-wall-4-door",
+          "toNodeId": "node-floor-1-corridor-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-1-entrance-door",
+          "fromNodeId": "node-floor-1-entrance",
+          "toNodeId": "node-floor-1-entrance-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-1-entrance-corridor",
+          "fromNodeId": "node-floor-1-entrance-door",
+          "toNodeId": "node-floor-1-corridor-center",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-1-staircase-corridor",
+          "fromNodeId": "node-floor-1-staircase",
+          "toNodeId": "node-floor-1-corridor-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-2-corridor-1",
+          "fromNodeId": "node-floor-2-corridor-west",
+          "toNodeId": "node-floor-2-corridor-mid-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-2-corridor-2",
+          "fromNodeId": "node-floor-2-corridor-mid-west",
+          "toNodeId": "node-floor-2-corridor-center",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-2-corridor-3",
+          "fromNodeId": "node-floor-2-corridor-center",
+          "toNodeId": "node-floor-2-corridor-mid-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-2-corridor-4",
+          "fromNodeId": "node-floor-2-corridor-mid-east",
+          "toNodeId": "node-floor-2-corridor-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-2-1-door",
+          "fromNodeId": "node-room-2-1",
+          "toNodeId": "node-floor-2-south-room-wall-1-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-south-room-wall-1-door-corridor",
+          "fromNodeId": "node-floor-2-south-room-wall-1-door",
+          "toNodeId": "node-floor-2-corridor-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-2-5-door",
+          "fromNodeId": "node-room-2-5",
+          "toNodeId": "node-floor-2-north-room-wall-1-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-north-room-wall-1-door-corridor",
+          "fromNodeId": "node-floor-2-north-room-wall-1-door",
+          "toNodeId": "node-floor-2-corridor-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-2-2-door",
+          "fromNodeId": "node-room-2-2",
+          "toNodeId": "node-floor-2-south-room-wall-2-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-south-room-wall-2-door-corridor",
+          "fromNodeId": "node-floor-2-south-room-wall-2-door",
+          "toNodeId": "node-floor-2-corridor-mid-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-2-6-door",
+          "fromNodeId": "node-room-2-6",
+          "toNodeId": "node-floor-2-north-room-wall-2-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-north-room-wall-2-door-corridor",
+          "fromNodeId": "node-floor-2-north-room-wall-2-door",
+          "toNodeId": "node-floor-2-corridor-mid-west",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-2-3-door",
+          "fromNodeId": "node-room-2-3",
+          "toNodeId": "node-floor-2-south-room-wall-3-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-south-room-wall-3-door-corridor",
+          "fromNodeId": "node-floor-2-south-room-wall-3-door",
+          "toNodeId": "node-floor-2-corridor-mid-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-2-7-door",
+          "fromNodeId": "node-room-2-7",
+          "toNodeId": "node-floor-2-north-room-wall-3-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-north-room-wall-3-door-corridor",
+          "fromNodeId": "node-floor-2-north-room-wall-3-door",
+          "toNodeId": "node-floor-2-corridor-mid-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-2-4-door",
+          "fromNodeId": "node-room-2-4",
+          "toNodeId": "node-floor-2-south-room-wall-4-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-south-room-wall-4-door-corridor",
+          "fromNodeId": "node-floor-2-south-room-wall-4-door",
+          "toNodeId": "node-floor-2-corridor-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-room-2-8-door",
+          "fromNodeId": "node-room-2-8",
+          "toNodeId": "node-floor-2-north-room-wall-4-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-north-room-wall-4-door-corridor",
+          "fromNodeId": "node-floor-2-north-room-wall-4-door",
+          "toNodeId": "node-floor-2-corridor-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-2-entrance-door",
+          "fromNodeId": "node-floor-2-entrance",
+          "toNodeId": "node-floor-2-entrance-door",
+          "kind": "door"
+        },
+        {
+          "id": "edge-floor-2-entrance-corridor",
+          "fromNodeId": "node-floor-2-entrance-door",
+          "toNodeId": "node-floor-2-corridor-center",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-2-staircase-corridor",
+          "fromNodeId": "node-floor-2-staircase",
+          "toNodeId": "node-floor-2-corridor-east",
+          "kind": "walk"
+        },
+        {
+          "id": "edge-floor-1-staircase-floor-2-staircase",
+          "fromNodeId": "node-floor-1-staircase",
+          "toNodeId": "node-floor-2-staircase",
+          "kind": "stair"
+        }
+      ]
+    }
+  }
+}

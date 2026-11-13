@@ -30,16 +30,24 @@ describe('fictional school map data', () => {
   })
 
   it('uses unique stable IDs for the modeled objects', () => {
+    const ids = [
+      fictionalSchool.id,
+      building.id,
+      ...fictionalSchool.navigation.nodes.map((node) => node.id),
+      ...fictionalSchool.navigation.edges.map((edge) => edge.id),
+    ]
     for (const floor of building.floors) {
-      const ids = [
-        ...floor.rooms.map((room) => room.id),
+      ids.push(
+        floor.id,
+        ...floor.rooms.flatMap((room) => [room.id, room.boundary.id]),
         ...floor.walls.map((wall) => wall.id),
         ...floor.doors.map((door) => door.id),
         ...floor.staircases.map((staircase) => staircase.id),
         ...floor.entrances.map((entrance) => entrance.id),
-      ]
-
-      expect(new Set(ids).size).toBe(ids.length)
+        ...floor.walkableSpaces.map((space) => space.id),
+      )
     }
+
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })

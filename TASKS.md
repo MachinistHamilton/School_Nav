@@ -13,11 +13,23 @@
 - [x] Document the architecture and project decisions.
 - [x] Verify the production build, tests, and lint.
 
-## Milestone 2 — Real campus data foundation (not started)
+## Milestone 2A — Map data architecture (complete)
 
-- [ ] Define how administrators identify a school, building, and floor.
-- [ ] Design a validated import format for processed floor-plan geometry.
-- [ ] Add persistent storage for generated geometry and navigation metadata.
+- [x] Extend the school model with boundaries, walkable spaces, stair pairs,
+  and a navigation graph.
+- [x] Document the plan coordinate system, scale, floor elevation, and scene
+  mapping.
+- [x] Add versioned JSON Schema plus runtime validation for ids, dimensions,
+  references, navigation edges, and stair connections.
+- [x] Refactor the fictional campus to the new format without changing the
+  viewer interaction.
+- [x] Export `willow-creek.school-map.json` and cover serialization and
+  validation with unit tests.
+
+## Milestone 2B — Persistence (not started)
+
+- [ ] Add persistent storage for imported maps and navigation metadata.
+- [ ] Let an administrator select a stored school, building, and floor.
 
 ## Milestone 3 — Plan upload and processing (not started)
 

@@ -6,17 +6,39 @@ Rooms, walls, doors, stairs, and entrances are data objects with stable IDs.
 The viewer consumes those objects through props, allowing a future plan-import
 pipeline to replace the fictional fixture without rewriting geometry rendering.
 
-## Model horizontal positions in metres
+## Model the campus as a versioned map document
 
-All map positions are `[x, z]` tuples and dimensions are metres. This keeps room
-measurements, wall endpoints, and Three.js geometry on one consistent scale.
-Each selected floor is placed at the scene origin to keep floor switching clear.
+School, building, floor, room, wall, door, staircase, entrance, walkable-space,
+and navigation ids are stable strings and unique across one document. Version 1
+is exported as a `school-navigator-map` JSON document. `school-map.schema.json`
+describes the shape. A small runtime validator, not a schema library, enforces
+duplicate ids, dangling references, dimensions, and graph rules so the app does
+not gain a validation dependency.
 
-## Keep the first milestone client-only
+## Keep one plan frame and place the selected floor at the scene origin
 
-The fictional campus is local TypeScript data. There is no backend,
-authentication, plan processing, route generation, or indoor positioning in
-this milestone.
+Horizontal positions are `[x, z]` plan units. `+X` is east, `+Z` is north, and
+the origin is the center of the building footprint. `coordinateSystem.scale`
+converts one plan unit to metres. Floor elevation is plan units above the
+building ground datum. The viewer isolates one floor and maps a point with
+`sceneX = x * scale`, `sceneZ = z * scale`, and
+`sceneY = (elevation - displayedElevation) * scale + localHeight`. The fictional
+campus uses scale 1, so its existing metre measurements and appearance stay the
+same. Room rectangles remain the rendered footprint; their boundary ring must
+match those bounds until polygon rendering exists.
+
+## Store a navigation graph without generating routes
+
+Corridors are walkable-space polygons. Navigation nodes and undirected edges
+record room, door, corridor, entrance, and stair connections for a later route
+feature. Stair edges are the only edges that may cross floors, and each
+staircase must reciprocally reference the paired staircase on the other floor.
+
+## Keep the current milestone client-only
+
+The fictional campus is local TypeScript data plus a JSON export of that same
+data. There is no backend, database, authentication, plan upload, route
+generation, or indoor positioning yet.
 
 ## Isolate the selected floor in the viewer
 

@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:school-navigator:map:v1",
+  "title": "School Navigator map",
+  "description": "Version 1 school map document. Shape is described here. Duplicate ids, dangling references, stair pairs, and navigation topology are enforced by validateSchoolMap.",
+  "type": "object",
+  "required": ["format", "formatVersion", "schema", "school"],
+  "properties": {
+    "format": { "const": "school-navigator-map" },
+    "formatVersion": { "const": 1 },
+    "schema": { "const": "urn:school-navigator:map:v1" },
+    "school": { "$ref": "#/$defs/school" }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "type": "number" }
+    },
+    "ring": {
+      "type": "array",
+      "minItems": 3,
+      "items": { "$ref": "#/$defs/point" }
+    },
+    "positive": { "type": "number", "exclusiveMinimum": 0 },
+    "school": {
+      "type": "object",
+      "required": ["id", "name", "description", "formatVersion", "coordinateSystem", "buildings", "navigation"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "formatVersion": { "const": 1 },
+        "coordinateSystem": { "$ref": "#/$defs/coordinateSystem" },
+        "buildings": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/building" }
+        },
+        "navigation": { "$ref": "#/$defs/navigation" }
+      }
+    },
+    "coordinateSystem": {
+      "type": "object",
+      "required": ["units", "scale", "xAxis", "zAxis", "elevationDatum"],
+      "properties": {
+        "units": { "const": "metres" },
+        "scale": { "$ref": "#/$defs/positive" },
+        "xAxis": { "const": "east" },
+        "zAxis": { "const": "north" },
+        "elevationDatum": { "const": "building-ground" }
+      }
+    },
+    "building": {
+      "type": "object",
+      "required": ["id", "name", "width", "depth", "floors"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "width": { "$ref": "#/$defs/positive" },
+        "depth": { "$ref": "#/$defs/positive" },
+        "floors": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/floor" }
+        }
+      }
+    },
+    "floor": {
+      "type": "object",
+      "required": ["id", "name", "level", "elevation", "width", "depth", "rooms", "walls", "doors", "staircases", "entrances", "walkableSpaces"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "level": { "type": "number" },
+        "elevation": { "type": "number" },
+        "width": { "$ref": "#/$defs/positive" },
+        "depth": { "$ref": "#/$defs/positive" },
+        "rooms": { "type": "array", "items": { "$ref": "#/$defs/room" } },
+        "walls": { "type": "array", "items": { "$ref": "#/$defs/wall" } },
+        "doors": { "type": "array", "items": { "$ref": "#/$defs/door" } },
+        "staircases": { "type": "array", "items": { "$ref": "#/$defs/staircase" } },
+        "entrances": { "type": "array", "items": { "$ref": "#/$defs/entrance" } },
+        "walkableSpaces": { "type": "array", "items": { "$ref": "#/$defs/walkableSpace" } }
+      }
+    },
+    "room": {
+      "type": "object",
+      "required": ["id", "number", "name", "category", "position", "width", "depth", "boundary"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "number": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "category": { "type": "string", "minLength": 1 },
+        "position": { "$ref": "#/$defs/point" },
+        "width": { "$ref": "#/$defs/positive" },
+        "depth": { "$ref": "#/$defs/positive" },
+        "boundary": { "$ref": "#/$defs/boundary" }
+      }
+    },
+    "boundary": {
+      "type": "object",
+      "required": ["id", "points"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "points": { "$ref": "#/$defs/ring" }
+      }
+    },
+    "wall": {
+      "type": "object",
+      "required": ["id", "start", "end", "height", "thickness", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "start": { "$ref": "#/$defs/point" },
+        "end": { "$ref": "#/$defs/point" },
+        "height": { "$ref": "#/$defs/positive" },
+        "thickness": { "$ref": "#/$defs/positive" },
+        "kind": { "enum": ["exterior", "partition"] }
+      }
+    },
+    "door": {
+      "type": "object",
+      "required": ["id", "wallId", "position", "width", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "wallId": { "$ref": "#/$defs/id" },
+        "roomId": { "$ref": "#/$defs/id" },
+        "position": { "$ref": "#/$defs/point" },
+        "width": { "$ref": "#/$defs/positive" },
+        "kind": { "enum": ["room", "entrance"] }
+      }
+    },
+    "staircase": {
+      "type": "object",
+      "required": ["id", "name", "position", "width", "depth", "steps", "connectsToFloorId", "connectsToStaircaseId"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "position": { "$ref": "#/$defs/point" },
+        "width": { "$ref": "#/$defs/positive" },
+        "depth": { "$ref": "#/$defs/positive" },
+        "steps": { "type": "integer", "minimum": 1 },
+        "connectsToFloorId": { "$ref": "#/$defs/id" },
+        "connectsToStaircaseId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "entrance": {
+      "type": "object",
+      "required": ["id", "name", "position", "width", "depth", "facing", "doorId"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "position": { "$ref": "#/$defs/point" },
+        "width": { "$ref": "#/$defs/positive" },
+        "depth": { "$ref": "#/$defs/positive" },
+        "facing": { "enum": ["north", "south", "east", "west"] },
+        "doorId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "walkableSpace": {
+      "type": "object",
+      "required": ["id", "name", "kind", "boundary"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["corridor", "open"] },
+        "boundary": { "$ref": "#/$defs/ring" }
+      }
+    },
+    "navigation": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "floorId", "position", "kind", "refId"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "floorId": { "$ref": "#/$defs/id" },
+        "position": { "$ref": "#/$defs/point" },
+        "kind": { "enum": ["room", "corridor", "door", "stair", "entrance"] },
+        "refId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["id", "fromNodeId", "toNodeId", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "fromNodeId": { "$ref": "#/$defs/id" },
+        "toNodeId": { "$ref": "#/$defs/id" },
+        "kind": { "enum": ["walk", "door", "stair"] }
+      }
+    }
+  }
+}

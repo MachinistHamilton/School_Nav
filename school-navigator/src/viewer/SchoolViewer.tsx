@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera } from '@react-three/drei'
-import type { Building, Floor, Room, School, Wall } from '../types/school'
+import { mapPointToScene, planLengthToMetres } from '../map/coordinates'
+import type { Building, CoordinateSystem, Floor, Point2, Room, School, Wall } from '../types/school'
 
 interface SchoolViewerProps {
   school: School
@@ -15,6 +16,7 @@ interface SchoolViewerProps {
 interface SchoolSceneProps {
   building: Building
   floor: Floor
+  coordinateSystem: CoordinateSystem
   selectedRoomId: string
   onRoomSelect: (roomId: string) => void
 }
@@ -26,15 +28,23 @@ interface WallSegment {
   angle: number
 }
 
-function wallSegments(wall: Wall, doorWidth: number): WallSegment[] {
-  const dx = wall.end[0] - wall.start[0]
-  const dz = wall.end[1] - wall.start[1]
+function wallSegments(
+  wall: Wall,
+  doorWidth: number,
+  coordinateSystem: CoordinateSystem,
+  floorElevation: number,
+): WallSegment[] {
+  const scale = coordinateSystem.scale
+  const dx = (wall.end[0] - wall.start[0]) * scale
+  const dz = (wall.end[1] - wall.start[1]) * scale
   const length = Math.hypot(dx, dz)
+  if (length === 0) return []
   const angle = Math.atan2(-dz, dx)
+  const scaledDoor = doorWidth * scale
   const gapCenter = length / 2
-  const gapStart = Math.max(0, gapCenter - doorWidth / 2)
-  const gapEnd = Math.min(length, gapCenter + doorWidth / 2)
-  const segments = doorWidth > 0
+  const gapStart = Math.max(0, gapCenter - scaledDoor / 2)
+  const gapEnd = Math.min(length, gapCenter + scaledDoor / 2)
+  const segments = scaledDoor > 0
     ? [[0, gapStart], [gapEnd, length]]
     : [[0, length]]
 
@@ -42,24 +52,39 @@ function wallSegments(wall: Wall, doorWidth: number): WallSegment[] {
     .filter(([start, end]) => end - start > 0.02)
     .map(([start, end], index) => {
       const midpoint = (start + end) / 2
+      const fraction = midpoint / length
+      const planPoint: Point2 = [
+        wall.start[0] + (wall.end[0] - wall.start[0]) * fraction,
+        wall.start[1] + (wall.end[1] - wall.start[1]) * fraction,
+      ]
       return {
         id: `${wall.id}-${index}`,
-        position: [
-          wall.start[0] + (dx / length) * midpoint,
-          wall.height / 2,
-          wall.start[1] + (dz / length) * midpoint,
-        ],
+        position: mapPointToScene(
+          planPoint,
+          coordinateSystem,
+          floorElevation,
+          floorElevation,
+          planLengthToMetres(wall.height, coordinateSystem) / 2,
+        ),
         length: end - start,
         angle,
       }
     })
 }
 
-function WallMesh({ wall, floor }: { wall: Wall; floor: Floor }) {
+function WallMesh({
+  wall,
+  floor,
+  coordinateSystem,
+}: {
+  wall: Wall
+  floor: Floor
+  coordinateSystem: CoordinateSystem
+}) {
   const door = floor.doors.find((entry) => entry.wallId === wall.id)
   const segments = useMemo(
-    () => wallSegments(wall, door?.width ?? 0),
-    [door?.width, wall],
+    () => wallSegments(wall, door?.width ?? 0, coordinateSystem, floor.elevation),
+    [coordinateSystem, door?.width, floor.elevation, wall],
   )
   const color = wall.kind === 'exterior' ? '#d9e1e9' : '#c9d3dc'
   const opacity = wall.kind === 'exterior' ? 0.33 : 0.84
@@ -74,7 +99,7 @@ function WallMesh({ wall, floor }: { wall: Wall; floor: Floor }) {
           position={segment.position}
           rotation={[0, segment.angle, 0]}
         >
-          <boxGeometry args={[segment.length, wall.height, wall.thickness]} />
+          <boxGeometry args={[segment.length, wall.height * coordinateSystem.scale, wall.thickness * coordinateSystem.scale]} />
           <meshStandardMaterial
             color={color}
             transparent
@@ -90,23 +115,28 @@ function WallMesh({ wall, floor }: { wall: Wall; floor: Floor }) {
 
 function RoomSurface({
   room,
+  floor,
+  coordinateSystem,
   selected,
   onSelect,
 }: {
   room: Room
+  floor: Floor
+  coordinateSystem: CoordinateSystem
   selected: boolean
   onSelect: () => void
 }) {
+  const scale = coordinateSystem.scale
   return (
     <mesh
-      position={[room.position[0], 0.055, room.position[1]]}
+      position={mapPointToScene(room.position, coordinateSystem, floor.elevation, floor.elevation, 0.055)}
       receiveShadow
       onClick={(event) => {
         event.stopPropagation()
         onSelect()
       }}
     >
-      <boxGeometry args={[room.width - 0.1, 0.08, room.depth - 0.1]} />
+      <boxGeometry args={[room.width * scale - 0.1, 0.08, room.depth * scale - 0.1]} />
       <meshStandardMaterial
         color={selected ? '#cfe5fb' : '#e8edf2'}
         roughness={0.9}
@@ -115,11 +145,12 @@ function RoomSurface({
   )
 }
 
-function Stairs({ floor }: { floor: Floor }) {
+function Stairs({ floor, coordinateSystem }: { floor: Floor; coordinateSystem: CoordinateSystem }) {
+  const scale = coordinateSystem.scale
   return (
     <group>
       {floor.staircases.map((staircase) => {
-        const treadDepth = staircase.depth / staircase.steps
+        const treadDepth = (staircase.depth * scale) / staircase.steps
         const stepRise = 0.22
         return (
           <group key={staircase.id}>
@@ -128,18 +159,23 @@ function Stairs({ floor }: { floor: Floor }) {
                 key={`${staircase.id}-step-${index}`}
                 castShadow
                 receiveShadow
-                position={[
-                  staircase.position[0],
+                position={mapPointToScene(
+                  [
+                    staircase.position[0],
+                    staircase.position[1] - staircase.depth / 2 + ((index + 0.5) * treadDepth) / scale,
+                  ],
+                  coordinateSystem,
+                  floor.elevation,
+                  floor.elevation,
                   0.12 + (index + 0.5) * stepRise,
-                  staircase.position[1] - staircase.depth / 2 + (index + 0.5) * treadDepth,
-                ]}
+                )}
               >
-                <boxGeometry args={[staircase.width, stepRise, treadDepth - 0.035]} />
+                <boxGeometry args={[staircase.width * scale, stepRise, treadDepth - 0.035]} />
                 <meshStandardMaterial color={index % 2 === 0 ? '#829fb8' : '#718fa9'} roughness={0.83} />
               </mesh>
             ))}
-            <mesh position={[staircase.position[0], 0.035, staircase.position[1]]}>
-              <boxGeometry args={[staircase.width + 0.18, 0.04, staircase.depth + 0.18]} />
+            <mesh position={mapPointToScene(staircase.position, coordinateSystem, floor.elevation, floor.elevation, 0.035)}>
+              <boxGeometry args={[staircase.width * scale + 0.18, 0.04, staircase.depth * scale + 0.18]} />
               <meshStandardMaterial color="#dce5ec" roughness={0.9} />
             </mesh>
           </group>
@@ -149,7 +185,8 @@ function Stairs({ floor }: { floor: Floor }) {
   )
 }
 
-function Entrances({ floor }: { floor: Floor }) {
+function Entrances({ floor, coordinateSystem }: { floor: Floor; coordinateSystem: CoordinateSystem }) {
+  const scale = coordinateSystem.scale
   return (
     <group>
       {floor.entrances.map((entrance) => {
@@ -159,18 +196,18 @@ function Entrances({ floor }: { floor: Floor }) {
         return (
           <group key={entrance.id}>
             <mesh
-              position={[entrance.position[0], 0.045, entrance.position[1]]}
+              position={mapPointToScene(entrance.position, coordinateSystem, floor.elevation, floor.elevation, 0.045)}
               rotation={[0, rotation, 0]}
               receiveShadow
             >
-              <boxGeometry args={[entrance.width, 0.07, entrance.depth]} />
+              <boxGeometry args={[entrance.width * scale, 0.07, entrance.depth * scale]} />
               <meshStandardMaterial color="#77a6d8" roughness={0.86} />
             </mesh>
             <mesh
-              position={[entrance.position[0], 0.086, entrance.position[1]]}
+              position={mapPointToScene(entrance.position, coordinateSystem, floor.elevation, floor.elevation, 0.086)}
               rotation={[0, rotation, 0]}
             >
-              <boxGeometry args={[entrance.width * 0.58, 0.014, entrance.depth * 0.38]} />
+              <boxGeometry args={[entrance.width * scale * 0.58, 0.014, entrance.depth * scale * 0.38]} />
               <meshStandardMaterial color="#e8f3ff" roughness={0.8} />
             </mesh>
           </group>
@@ -180,7 +217,7 @@ function Entrances({ floor }: { floor: Floor }) {
   )
 }
 
-function RoomDoors({ floor }: { floor: Floor }) {
+function RoomDoors({ floor, coordinateSystem }: { floor: Floor; coordinateSystem: CoordinateSystem }) {
   return (
     <group>
       {floor.doors.filter((door) => door.kind === 'room').map((door) => {
@@ -190,10 +227,10 @@ function RoomDoors({ floor }: { floor: Floor }) {
         return (
           <mesh
             key={door.id}
-            position={[door.position[0], 0.11, door.position[1]]}
+            position={mapPointToScene(door.position, coordinateSystem, floor.elevation, floor.elevation, 0.11)}
             rotation={[0, isHorizontal ? 0 : Math.PI / 2, 0]}
           >
-            <boxGeometry args={[door.width, 0.025, 0.12]} />
+            <boxGeometry args={[door.width * coordinateSystem.scale, 0.025, 0.12]} />
             <meshStandardMaterial color="#f9fbfd" roughness={0.75} />
           </mesh>
         )
@@ -202,7 +239,7 @@ function RoomDoors({ floor }: { floor: Floor }) {
   )
 }
 
-function SchoolScene({ building, floor, selectedRoomId, onRoomSelect }: SchoolSceneProps) {
+function SchoolScene({ building, floor, coordinateSystem, selectedRoomId, onRoomSelect }: SchoolSceneProps) {
   return (
     <>
       <color attach="background" args={['#f7f9fb']} />
@@ -223,21 +260,25 @@ function SchoolScene({ building, floor, selectedRoomId, onRoomSelect }: SchoolSc
         <shadowMaterial transparent opacity={0.12} />
       </mesh>
       <mesh position={[0, -0.025, 0]} receiveShadow>
-        <boxGeometry args={[building.width, 0.12, building.depth]} />
+        <boxGeometry args={[building.width * coordinateSystem.scale, 0.12, building.depth * coordinateSystem.scale]} />
         <meshStandardMaterial color="#f1f4f7" roughness={0.95} />
       </mesh>
       {floor.rooms.map((room) => (
         <RoomSurface
           key={room.id}
           room={room}
+          floor={floor}
+          coordinateSystem={coordinateSystem}
           selected={room.id === selectedRoomId}
           onSelect={() => onRoomSelect(room.id)}
         />
       ))}
-      {floor.walls.map((wall) => <WallMesh key={wall.id} wall={wall} floor={floor} />)}
-      <RoomDoors floor={floor} />
-      <Stairs floor={floor} />
-      <Entrances floor={floor} />
+      {floor.walls.map((wall) => (
+        <WallMesh key={wall.id} wall={wall} floor={floor} coordinateSystem={coordinateSystem} />
+      ))}
+      <RoomDoors floor={floor} coordinateSystem={coordinateSystem} />
+      <Stairs floor={floor} coordinateSystem={coordinateSystem} />
+      <Entrances floor={floor} coordinateSystem={coordinateSystem} />
       <OrbitControls
         makeDefault
         enableDamping
@@ -278,6 +319,7 @@ export function SchoolViewer({
         <SchoolScene
           building={building}
           floor={floor}
+          coordinateSystem={school.coordinateSystem}
           selectedRoomId={selectedRoomId}
           onRoomSelect={onRoomSelect}
         />

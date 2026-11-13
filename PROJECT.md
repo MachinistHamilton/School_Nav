@@ -3,9 +3,9 @@
 ## Vision
 
 School Navigator helps students find rooms and understand the layout of their
-school through a simple, interactive 3D map. Milestone 1 is a fictional,
-two-floor campus viewer that establishes the user experience and data model
-before real school plans are introduced.
+school through a simple, interactive 3D map. The fictional two-floor campus
+establishes the user experience. Milestone 2A adds a versioned, validated map
+format so later plan imports can replace that campus without changing the viewer.
 
 ## Technology
 
@@ -18,27 +18,40 @@ before real school plans are introduced.
 
 ## Architecture
 
-- `src/types/school.ts` defines the school, building, floor, room, wall, door,
-  staircase, and entrance contracts. Horizontal coordinates use metres and
-  `[x, z]` positions; rendering places the displayed floor at the scene origin.
-- `src/data/fictionalSchool.ts` contains the sample campus as structured,
-  replaceable data.
+- `src/types/school.ts` defines the version 1 school map: schools, buildings,
+  floors, rooms and boundaries, wall segments, doors, entrances, staircases,
+  corridors and other walkable spaces, and a navigation graph. Every important
+  element has a stable id that is unique in the document.
+- `src/map/coordinates.ts` maps plan `[x, z]` coordinates into the 3D scene.
+  `+X` is east, `+Z` is north, and the origin is the center of a building.
+  Metres are plan units multiplied by `coordinateSystem.scale`. The selected
+  floor's elevation is shifted to scene Y = 0; other floors would sit at
+  `(elevation - displayedElevation) * scale`.
+- `src/map/validateSchoolMap.ts` checks imported and in-memory maps. The
+  matching JSON Schema is `src/map/school-map.schema.json`. Semantic rules such
+  as duplicate ids and stair pairs are enforced by the runtime validator.
+- `school-navigator/src/map/serializeSchoolMap.ts` exports and imports a
+  versioned JSON document. `school-navigator/src/data/willow-creek.school-map.json`
+  is the fictional campus export.
+- `school-navigator/src/data/fictionalSchool.ts` is the same campus as typed data
+  for the viewer.
 - `src/viewer/SchoolViewer.tsx` renders the supplied school/building/floor data
-  and reports room selections. It owns 3D geometry and camera controls, not
-  school content.
+  and reports room selections. It draws axis-aligned room bounds and does not
+  generate routes. It owns 3D geometry and camera controls, not school content.
 - `src/App.tsx` composes the responsive dashboard, search, floor selector, and
   selected-room state.
 
-The viewer currently isolates the chosen floor for readability. Rooms, doors,
-stairs, and entrances are described independently of the React rendering
-components so a later import pipeline can provide the same data shape.
+The viewer isolates the chosen floor for readability. Rooms, doors, stairs,
+entrances, walkable spaces, and navigation nodes are data, so a later import
+can provide the same shape.
 
 ## Future features
 
-These are not part of Milestone 1:
+These are not part of the current milestone:
 
 - Administrator upload and processing of PDF, PNG, or JPG floor plans
-- Persistence and versioning of generated 3D models and navigation data
+- Persistence of generated maps
 - Real school/campus selection and backend services
-- Turn-by-turn indoor route generation
+- Turn-by-turn indoor route generation from the stored navigation graph
+- Polygon rendering for non-rectangular room boundaries
 - Authentication, indoor positioning, and AI-assisted plan interpretation
