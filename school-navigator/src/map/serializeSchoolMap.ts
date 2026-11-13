@@ -21,19 +21,21 @@ export interface SchoolMapParseFailure {
 
 export type SchoolMapParseResult = SchoolMapParseSuccess | SchoolMapParseFailure
 
-export function serializeSchoolMap(school: School): string {
-  const issues = validateSchoolMap(school)
-  if (issues.length > 0) {
-    throw new Error(`Cannot export an invalid school map: ${issues[0].path} ${issues[0].message}`)
-  }
-
-  const document: SchoolMapDocument = {
+export function toSchoolMapDocument(school: School): SchoolMapDocument {
+  return {
     format: SCHOOL_MAP_FORMAT,
     formatVersion: SCHOOL_MAP_FORMAT_VERSION,
     schema: SCHOOL_MAP_SCHEMA_ID,
     school,
   }
-  return `${JSON.stringify(document, null, 2)}\n`
+}
+
+export function serializeSchoolMap(school: School): string {
+  const issues = validateSchoolMap(school)
+  if (issues.length > 0) {
+    throw new Error(`Cannot export an invalid school map: ${issues[0].path} ${issues[0].message}`)
+  }
+  return `${JSON.stringify(toSchoolMapDocument(school), null, 2)}\n`
 }
 
 export function parseSchoolMap(input: string): SchoolMapParseResult {

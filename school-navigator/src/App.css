@@ -896,3 +896,184 @@
     font-size: 7px;
   }
 }
+
+.topbar-tools,
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar-tools {
+  margin-left: auto;
+  gap: 12px;
+}
+
+.maps-button,
+.map-dialog button,
+.storage-banner button {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #dbe7f4;
+  border-radius: 7px;
+  color: #316fae;
+  background: #f4f8fd;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.maps-button:hover,
+.map-dialog button:hover,
+.storage-banner button:hover {
+  border-color: #c5d8ee;
+  background: #fff;
+}
+
+.maps-button:disabled,
+.map-dialog button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.storage-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 28px;
+  color: #7a4e16;
+  background: #fff6e8;
+  border-bottom: 1px solid #f0dfc4;
+  font-size: 12px;
+}
+
+.library-status {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 8px;
+  width: min(520px, calc(100% - 48px));
+  margin: 48px auto;
+  color: #586879;
+  font-size: 13px;
+}
+
+.library-status h2 {
+  margin: 0;
+  color: #263445;
+  font-size: 18px;
+}
+
+.library-status p {
+  margin: 0;
+}
+
+.map-dialog-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #1d2b3b40;
+}
+
+.map-dialog {
+  display: flex;
+  width: min(560px, 100%);
+  max-height: min(720px, calc(100vh - 48px));
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  overflow: auto;
+  border: 1px solid #e4eaf0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 18px 50px #1f344324;
+}
+
+.map-dialog-header,
+.map-dialog-footer,
+.map-dialog-actions,
+.map-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.map-dialog-header h2,
+.map-dialog p {
+  margin: 0;
+}
+
+.map-dialog-header h2 {
+  color: #263445;
+  font-size: 18px;
+}
+
+.map-dialog-error,
+.map-dialog-confirm {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: #7a4e16;
+  background: #fff6e8;
+  font-size: 12px;
+}
+
+.map-dialog-issues {
+  margin: 0;
+  padding-left: 18px;
+  color: #8a4b4b;
+  font-size: 12px;
+}
+
+.map-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-list li {
+  padding: 8px;
+  border: 1px solid #e8edf2;
+  border-radius: 10px;
+}
+
+.map-list li.active {
+  border-color: #bcd3ea;
+  background: #f7fbff;
+}
+
+.map-list li > button {
+  display: grid;
+  height: auto;
+  flex: 1;
+  justify-items: start;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.map-list li > button span {
+  color: #8290a0;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.map-dialog .danger {
+  color: #8a4b4b;
+  background: #fff5f5;
+  border-color: #f0d4d4;
+}
+
+.empty-copy {
+  color: #586879;
+  font-size: 13px;
+}

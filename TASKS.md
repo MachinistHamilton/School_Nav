@@ -26,10 +26,14 @@
 - [x] Export `willow-creek.school-map.json` and cover serialization and
   validation with unit tests.
 
-## Milestone 2B — Persistence (not started)
+## Milestone 2B — Local map persistence (complete)
 
-- [ ] Add persistent storage for imported maps and navigation metadata.
-- [ ] Let an administrator select a stored school, building, and floor.
+- [x] Save, load, list, update, and delete versioned map documents in IndexedDB.
+- [x] Reject accidental duplicate school ids unless the user confirms replacement.
+- [x] Import and export validated JSON, with visible errors for invalid files.
+- [x] Seed Willow Creek once into an empty library and do not recreate deleted maps.
+- [x] Keep a repository interface separate from rendering and validation.
+- [x] Add a map library dialog while preserving room search, floor switching, and the 3D viewer.
 
 ## Milestone 3 — Plan upload and processing (not started)
 

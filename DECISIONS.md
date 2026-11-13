@@ -34,11 +34,16 @@ record room, door, corridor, entrance, and stair connections for a later route
 feature. Stair edges are the only edges that may cross floors, and each
 staircase must reciprocally reference the paired staircase on the other floor.
 
-## Keep the current milestone client-only
+## Keep persistence local and behind a repository
 
-The fictional campus is local TypeScript data plus a JSON export of that same
-data. There is no backend, database, authentication, plan upload, route
-generation, or indoor positioning yet.
+Saved maps are complete versioned JSON documents in IndexedDB (`school-navigator`,
+version 1), not React components or Three.js objects. `MapRepository` covers
+list, load, save, update, and delete so Supabase can replace IndexedDB later
+without changing the viewer. Save refuses an existing school id unless the
+caller passes `overwrite` after the user confirms. The demo is inserted only
+when the library is empty and has never been seeded; deleting it does not bring
+it back. There is still no backend, authentication, plan upload, route
+generation, or indoor positioning.
 
 ## Isolate the selected floor in the viewer
 

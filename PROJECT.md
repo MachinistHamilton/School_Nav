@@ -5,7 +5,8 @@
 School Navigator helps students find rooms and understand the layout of their
 school through a simple, interactive 3D map. The fictional two-floor campus
 establishes the user experience. Milestone 2A adds a versioned, validated map
-format so later plan imports can replace that campus without changing the viewer.
+format, and Milestone 2B stores those maps in the browser so a saved school can
+be opened, imported, and exported without changing the viewer.
 
 ## Technology
 
@@ -14,7 +15,8 @@ format so later plan imports can replace that campus without changing the viewer
 - Three.js with React Three Fiber v9 and `@react-three/drei`
 - Tailwind CSS v4 through its Vite plugin, with component-specific CSS for the
   dashboard and map layout
-- Vitest for focused map-data integrity tests
+- Vitest for focused map-data and persistence tests
+- Browser IndexedDB for local map storage, behind a repository interface
 
 ## Architecture
 
@@ -34,12 +36,17 @@ format so later plan imports can replace that campus without changing the viewer
   versioned JSON document. `school-navigator/src/data/willow-creek.school-map.json`
   is the fictional campus export.
 - `school-navigator/src/data/fictionalSchool.ts` is the same campus as typed data
-  for the viewer.
+  for the viewer and the first-launch demo seed.
+- `src/persistence/mapRepository.ts` is the storage contract. IndexedDB implements
+  it today; a later Supabase repository can implement the same save, load, list,
+  update, and delete operations. Preferences such as the one-time demo seed stay
+  on the local library and are not part of the remote contract.
 - `src/viewer/SchoolViewer.tsx` renders the supplied school/building/floor data
   and reports room selections. It draws axis-aligned room bounds and does not
   generate routes. It owns 3D geometry and camera controls, not school content.
 - `src/App.tsx` composes the responsive dashboard, search, floor selector, and
-  selected-room state.
+  selected-room state. A Maps control opens the local library without changing
+  the 3D scene style.
 
 The viewer isolates the chosen floor for readability. Rooms, doors, stairs,
 entrances, walkable spaces, and navigation nodes are data, so a later import
@@ -49,9 +56,8 @@ can provide the same shape.
 
 These are not part of the current milestone:
 
-- Administrator upload and processing of PDF, PNG, or JPG floor plans
-- Persistence of generated maps
-- Real school/campus selection and backend services
+- Administrator upload and conversion of PDF, PNG, or JPG floor plans
+- Remote storage and authentication; local IndexedDB is the current store
 - Turn-by-turn indoor route generation from the stored navigation graph
 - Polygon rendering for non-rectangular room boundaries
-- Authentication, indoor positioning, and AI-assisted plan interpretation
+- Indoor positioning and AI-assisted plan interpretation
