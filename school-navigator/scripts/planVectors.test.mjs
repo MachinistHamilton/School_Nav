@@ -5,7 +5,7 @@ import { buildingPlanLevels, parseInteriorBuilding, planRooms, fEntrances, class
 import { contains } from '../src/builder/geometry'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { campusBuildingInterior } from '../src/campus/interiors/campusBuildingModels'
-import { sourceRoomLabels } from './campusRoomLabels.mjs'
+import { sourceRoomLabels, roomDirectoryEntries } from './campusRoomLabels.mjs'
 
 describe('Source PDF vector conversion', () => {
   it('draws every pilot approach on the white corridor in the supplied F plan, not through shaded rooms', async () => {
@@ -34,8 +34,10 @@ describe('Source PDF vector conversion', () => {
   })
   it('loads every supplied floor with source-aligned geometry, including E level zero but not B', () => {
     let floors = 0
+    const directory = []
     for (const code of Object.keys(buildingPlanLevels)) {
       const model = parseInteriorBuilding(JSON.parse(readFileSync(`public/campus-plans/${code}.json`, 'utf8')), code)
+      directory.push(...roomDirectoryEntries(model))
       for (const floor of model.floors) {
         expect(floor.shapes.length).toBeGreaterThan(0)
         expect(floor.walls.length).toBeGreaterThan(0)
@@ -49,6 +51,7 @@ describe('Source PDF vector conversion', () => {
       floors += model.floors.length
     }
     expect(floors).toBe(23)
+    expect(JSON.parse(readFileSync('src/campus/interiors/campusRooms.json', 'utf8'))).toEqual(directory)
     expect(() => parseInteriorBuilding({}, 'B')).toThrow()
   })
   it('retains the printed room labels without guessing floors from digits or removing repeated labels', () => {

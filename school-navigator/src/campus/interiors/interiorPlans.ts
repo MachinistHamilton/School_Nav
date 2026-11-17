@@ -1,6 +1,7 @@
 import type { BuildingCode } from '../barrieCampus'
 import type { Point2 } from '../../types/school'
 import { coveredBy } from '../../builder/geometry'
+import roomDirectory from './campusRooms.json'
 
 export const buildingPlanLevels: Partial<Record<BuildingCode, readonly number[]>> = {
   A: [1, 2], C: [1, 2, 3], D: [1], E: [0, 1, 2], F: [1],
@@ -33,6 +34,7 @@ export interface PlanRoom {
   name: string
   point: Point2
   corridorX?: number
+  sourceCode?: string
 }
 
 // Transcribed from the supplied F sheet. Corridor approaches are not surveyed doors.
@@ -58,6 +60,17 @@ export const planRooms: PlanRoom[] = [
   { code: 'F130', buildingId: 'F', level: 1, name: 'Room shown on source plan', point: [533, 627] },
 ]
 
+function suppliedBuilding(value: string): value is BuildingCode {
+  return Object.hasOwn(buildingPlanLevels, value)
+}
+
+export const allPlanRooms: PlanRoom[] = [...planRooms, ...roomDirectory.filter((row) => row.buildingId !== 'F').map((row): PlanRoom => {
+  if (!suppliedBuilding(row.buildingId) || !buildingPlanLevels[row.buildingId]?.includes(row.level)
+    || row.point.length !== 2 || !row.point.every(Number.isFinite)) throw new Error('Invalid source room directory.')
+  return { code: row.code, buildingId: row.buildingId, level: row.level, point: [row.point[0], row.point[1]],
+    sourceCode: row.sourceCode, name: row.code === row.sourceCode ? 'Source-plan room' : `Source label ${row.sourceCode}` }
+})]
+
 export const fEntrances: { id: string; name: string; point: Point2 }[] = [
   { id: 'lower', name: 'Inside corridor by washrooms (bottom entrance)', point: [526, 816] },
   { id: 'right', name: 'Inside main corridor near right-hand entrance', point: [1068, 811] },
@@ -65,8 +78,14 @@ export const fEntrances: { id: string; name: string; point: Point2 }[] = [
 export const fPilotCorridors: Point2[][] = [
   [[516, 803], [1070, 803], [1070, 820], [516, 820]],
 ]
-export function findPlanRoom(code: string): PlanRoom | undefined {
-  return planRooms.find((room) => room.code === code.trim().toUpperCase().replace(/[\s-]+/g, ''))
+export function findPlanRooms(code: string): PlanRoom[] {
+  const normalized = code.trim().toUpperCase().replace(/^ROOM\s+/, '').replace(/[\s-]+/g, '')
+  return allPlanRooms.filter((room) => room.code === normalized)
+}
+
+export function findPlanRoom(code: string, level?: number): PlanRoom | undefined {
+  const matches = findPlanRooms(code).filter((room) => level === undefined || room.level === level)
+  return matches.length === 1 ? matches[0] : undefined
 }
 
 export type PlanRoute = { status: 'found'; points: Point2[]; instructions: string[] }

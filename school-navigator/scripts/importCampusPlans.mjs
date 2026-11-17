@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path'
 import { createCanvas } from '@napi-rs/canvas'
 import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { multiply, pathRings, ringArea } from './planVectors.mjs'
-import { sourceRoomLabels } from './campusRoomLabels.mjs'
+import { sourceRoomLabels, roomDirectoryEntries } from './campusRoomLabels.mjs'
 
 // Reviewed regions of the supplied single-sheet PDFs, not detected floor numbers.
 const layouts = {
@@ -27,6 +27,7 @@ const roomFill = (color) => {
 }
 await mkdir(output, { recursive: true })
 const manifest = []
+const roomDirectory = []
 for (const [buildingId, levels] of Object.entries(layouts)) {
   const source = join(input, `${buildingId}.pdf`)
   const task = getDocument({ data: new Uint8Array(await readFile(source)), useSystemFonts: false, stopAtErrors: true })
@@ -92,7 +93,9 @@ for (const [buildingId, levels] of Object.entries(layouts)) {
     await copyFile(source, join(output, `${buildingId}.pdf`))
     const model = { buildingId, sourceUrl: `/campus-plans/${buildingId}.pdf`, units: 'PDF points, not metres', floors: floors.sort((a, b) => a.level - b.level) }
     await writeFile(join(output, `${buildingId}.json`), JSON.stringify(model))
+    roomDirectory.push(...roomDirectoryEntries(model))
     manifest.push({ buildingId, levels: model.floors.map((floor) => floor.level), surfaces: floors.reduce((sum, floor) => sum + floor.shapes.reduce((count, shape) => count + shape.rings.length, 0), 0) })
   } finally { await task.destroy() }
 }
+await writeFile(resolve('src', 'campus', 'interiors', 'campusRooms.json'), JSON.stringify(roomDirectory))
 console.log(JSON.stringify(manifest, null, 2))

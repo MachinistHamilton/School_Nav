@@ -2,7 +2,36 @@
 
 ## Vision
 
-### Current milestone: map-first floors and readable interiors
+### Current milestone: choose From and To
+
+Two compact searchable dropdowns let the student declare a starting location and
+destination without indoor GPS. Both support parking lots (including "parking
+lot D"), buildings, services and source-plan rooms. Tim Hortons branches at C/M
+are distinct choices. Repeated codes across floors require an explicit floor;
+room-code digits never determine the floor. Search uses compact metadata for
+380 room/floor choices derived from 387 printed occurrences; it does not load all
+interior geometry. F's 19 detailed room records retain their reviewed positions.
+
+Selecting a room opens its correct floor and highlights its label. Map room
+selection updates To. Shared destination links retain the chosen floor. Unknown
+codes produce no matching room rather than an invented location. From is
+session-only; editing either field clears a previously calculated route until a
+valid selection is made. A manual start selects Campus browsing without asking
+for GPS, and can be retained while changing destinations or browsing Street.
+
+Recalculate existing F corridor approaches automatically from two known inside
+starts or between its 11 reviewed room-side corridor positions. Room-origin
+routes start alongside the room, not across an unreviewed doorway. Identical
+corridor positions need no zero-length route. Missing campus-wide, service-floor,
+door and cross-floor connections are explicit; no straight-line fallback exists.
+Manual origins do not geographically align the synthetic Campus scene.
+
+Replace the large Map options panel with direct map-display/camera dropdowns.
+Keep manual Back/Next inside Follow preview; top-down shows the route without
+that extra panel. Original PDFs and detailed caveats remain under About/details.
+Floor geometry and doors are not redrawn in this iteration.
+
+### Previous milestone: map-first floors and readable interiors
 
 Start Campus View overhead. Selecting a building opens its first supplied
 above-ground floor, not a translucent stack of every floor. Exterior, stacked

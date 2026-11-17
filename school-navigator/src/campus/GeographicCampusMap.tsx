@@ -10,7 +10,7 @@ import type { CampusLocation } from './useCampusLocation'
 import type { CampusReferenceData } from './campusReference'
 import { campusBuildingShells, type BuildingGeometry, type BuildingFloorView } from './interiors/campusBuildingModels'
 import { campusFloorPoint, type CampusCamera, type CampusGuidance } from './interiors/campusGuidance'
-import { planRooms, type InteriorFloor, type PlanRoom } from './interiors/interiorPlans'
+import { allPlanRooms, type InteriorFloor, type PlanRoom } from './interiors/interiorPlans'
 import { fSimpleFloor } from './interiors/fSimpleFloor'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -38,7 +38,6 @@ interface Props {
   insets: { top: number; bottom: number; left: number; right: number }
   campusCamera: CampusCamera
   cameraSnap: number
-  onCameraChange: (camera: CampusCamera) => void
   room?: PlanRoom
   guidance: CampusGuidance | null
   onRoomSelect: (code: string) => void
@@ -77,7 +76,7 @@ function updateMarkerVisibility(map: Map, entries: MapMarker[], selected: Campus
   }
 }
 
-export default function GeographicCampusMap({ footprints, places, parkingArea, buildingPoiNames, services, providerPlace, onProviderSelect, location, selected, focus, resetKey, onSelect, travelMode, sourceUrl, reference, interior, floorView, floorLabels, insets, campusCamera, cameraSnap, onCameraChange, room, guidance, onRoomSelect, selectedService }: Props) {
+export default function GeographicCampusMap({ footprints, places, parkingArea, buildingPoiNames, services, providerPlace, onProviderSelect, location, selected, focus, resetKey, onSelect, travelMode, sourceUrl, reference, interior, floorView, floorLabels, insets, campusCamera, cameraSnap, room, guidance, onRoomSelect, selectedService }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<Map | null>(null)
   const loadedMap = useRef<Map | null>(null)
@@ -406,24 +405,25 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     leaders.setAttribute('aria-hidden', 'true')
     map.getCanvasContainer().append(leaders)
     const roomEntries: { marker: Marker; element: HTMLElement; line: SVGLineElement; selected: boolean }[] = []
-    const indexedRooms = planRooms.filter((item) => item.buildingId === interiorId && floorView === item.level)
+    const indexedRooms = allPlanRooms.filter((item) => item.buildingId === interiorId && floorView === item.level)
     for (const item of interiorId === 'F' ? indexedRooms : floorLabels) {
       if (typeof floorView !== 'number' || !interiorId) continue
-      const indexed = indexedRooms.find((entry) => entry.code === item.code)
+      const indexed = indexedRooms.find((entry) => entry.code === room?.code && entry.sourceCode === item.code)
+        ?? indexedRooms.find((entry) => entry.code === item.code || entry.sourceCode === item.code)
       const element = document.createElement(indexed ? 'button' : 'span')
       element.className = 'campus-room-label'
       element.textContent = item.code
       element.setAttribute('aria-label', `${item.code} ${indexed?.name ?? 'shown on source floor plan'}`)
       if (element instanceof HTMLButtonElement) {
         element.type = 'button'
-        element.setAttribute('aria-pressed', String(item.code === room?.code))
-        element.addEventListener('click', (event) => { event.stopPropagation(); latest.current.onRoomSelect(item.code) })
+        element.setAttribute('aria-pressed', String(indexed?.code === room?.code))
+        element.addEventListener('click', (event) => { event.stopPropagation(); latest.current.onRoomSelect(indexed?.code ?? item.code) })
       }
       const marker = new Marker({ element }).setLngLat(campusFloorPoint(building.id, floorView, item.point)).addTo(map)
       labels.push(marker)
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
       leaders.append(line)
-      roomEntries.push({ marker, element, line, selected: item.code === room?.code })
+      roomEntries.push({ marker, element, line, selected: indexed?.code === room?.code })
     }
     if (interiorId === 'F' && floorView === 1) for (const landmark of fSimpleFloor.landmarks) {
       const element = document.createElement('span')
@@ -560,11 +560,5 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       <button type="button" onClick={() => { setReady(false); setError(''); setAttempt((value) => value + 1) }}>Retry map</button>
       <a href={sourceUrl} target="_blank" rel="noreferrer">Open source PDF</a>
     </div>}
-    <div className="geo-location-controls">
-      {travelMode === 'walking' && interior && <button type="button" aria-label="Toggle overhead view" aria-pressed={campusCamera === 'top'} disabled={!ready}
-        onClick={() => onCameraChange(campusCamera === 'top' ? guidance ? 'follow' : '3d' : 'top')}>
-        {campusCamera === 'top' ? guidance ? 'Return to guidance' : '3D view' : 'Overhead'}
-      </button>}
-    </div>
   </div>
 }

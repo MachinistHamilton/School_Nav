@@ -359,26 +359,52 @@
 .journey-options p { font-size: 12px; }
 .journey-options a, .journey-options button { display: flex; align-items: center; min-height: 44px; font-size: 12px; text-decoration: underline; }
 .geographic-experience .geo-location-controls { left: 130px; bottom: 16px; }
+.campus-route-inputs { margin: 0 16px 14px; background: #fff; border: 1px solid #cbd7cc; border-radius: 10px; position: relative; z-index: 36; }
+.campus-location-picker { position: relative; display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 0 8px; }
+.campus-location-picker + .campus-location-picker { border-top: 1px solid #e1e8e3; }
+.campus-location-picker > label { flex: 0 0 34px; font-size: 12px; font-weight: 700; color: #355847; }
+.campus-location-picker > input { min-width: 0; width: 100%; padding: 10px 0; border: 0; background: transparent; color: #243b35; font: inherit; font-size: 13px; }
+.campus-location-picker > input:focus { outline: none; }
+.campus-location-picker:focus-within { outline: 2px solid #5cb49a; outline-offset: -2px; border-radius: 8px; }
+.campus-app .location-picker-action { flex: 0 0 34px; min-height: 44px; color: #476254; font-size: 14px; }
+.picker-chevron { display: inline-block; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+.campus-location-options { position: absolute; top: calc(100% + 4px); left: -1px; right: -1px; z-index: 38; max-height: min(320px, 42dvh); overflow-y: auto; overscroll-behavior: contain; background: #fff; border: 1px solid #b9ccc2; border-radius: 8px; box-shadow: 0 8px 20px #0002; }
+.campus-app .campus-location-options [role="option"], .campus-app .location-suggestion { display: grid; width: 100%; gap: 3px; text-align: left; min-height: 52px; padding: 9px 12px; border-bottom: 1px solid #edf1ed; }
+.campus-location-options [role="option"]:hover, .campus-location-options [aria-selected="true"] { background: #e6f1eb; }
+.campus-app .location-suggestion { font-size: 13px; color: #246f59; text-decoration: underline; }
+.campus-location-options strong { font-size: 13px; font-weight: 650; color: #234f3d; }
+.campus-location-options small, .campus-location-options p { font-size: 11px; color: #52665c; }
+.campus-location-options p { padding: 10px 12px; }
+.route-browse-close { padding: 8px; min-height: 44px; width: 100%; color: #246f59; }
+.compact-journey { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 4px 10px; font-size: 11px; max-width: calc(100% - 80px); }
+.compact-journey > button { min-height: 36px; font-size: 11px; text-decoration: underline; }
+.compact-journey .journey-primary { min-height: 36px; margin: 0; padding: 4px 8px; font-size: 11px; }
+.compact-map-tools { display: flex; gap: 6px; max-width: calc(100% - 24px); }
+.compact-map-tools > select { width: auto; max-width: 145px; margin: 0; min-height: 44px; box-shadow: 0 2px 5px #0001; }
+.compact-map-tools > button { background: #fff; border: 1px solid #cbd7cc; border-radius: 7px; padding: 4px 8px; text-decoration: none; }
+.endpoint-route-status { margin: 8px 0; font-size: 11px; line-height: 1.4; color: #52665c; }
 @media (max-width: 680px) {
   .geographic-experience { position: relative; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 63px; }
   .geographic-experience .campus-stage { position: absolute; inset: 0 0 63px; height: auto; }
   .geographic-experience .map-topbar, .geographic-experience .directory-header, .geographic-experience .directory-footer { display: none; }
   .geographic-experience .campus-search { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 35; border: 1px solid #dce4d9; border-radius: 12px; box-shadow: 0 3px 15px #0001; padding: 2px 10px; min-height: 50px; background: #fff; gap: 4px; }
   .geographic-experience .campus-search input { font-size: 16px; }
+  .geographic-experience .campus-route-inputs { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; margin: 0; box-shadow: 0 3px 15px #0001; }
+  .geographic-experience .campus-location-picker > input { font-size: 16px; }
   .geographic-experience .mobile-search-close { display: grid; min-height: 44px; padding: 4px; color: #246f59; font-size: 13px; }
   .geographic-experience .campus-filters { display: none; }
-  .geographic-experience.directory-open .campus-filters { display: flex; position: absolute; top: 66px; left: 12px; right: 12px; z-index: 35; border-radius: 8px; padding: 8px; }
+  .geographic-experience.directory-open .campus-filters { display: flex; position: absolute; top: 154px; left: 12px; right: 12px; z-index: 35; border-radius: 8px; padding: 8px; }
   .geographic-experience .directory-results { display: none; }
-  .geographic-experience.directory-open .directory-results { display: block; position: absolute; top: 126px; left: 12px; right: 12px; max-height: calc(100dvh - 210px); overflow-y: auto; border-radius: 10px; box-shadow: 0 8px 24px #0002; z-index: 34; padding: 16px 8px; }
+  .geographic-experience.directory-open .directory-results { display: block; position: absolute; top: 214px; left: 12px; right: 12px; max-height: calc(100dvh - 295px); overflow-y: auto; border-radius: 10px; box-shadow: 0 8px 24px #0002; z-index: 34; padding: 16px 8px; }
   .geographic-experience .campus-filters button { min-height: 44px; font-size: 12px; }
-  .geographic-experience.arrival-browse.directory-open .directory-results { top: 66px; }
+  .geographic-experience.arrival-browse.directory-open .directory-results { top: 154px; }
   .geographic-experience .campus-about { position: absolute; top: 12px; bottom: 140px; left: 12px; right: 12px; border-radius: 12px; z-index: 35; overflow-y: auto; }
   .geographic-experience .map-view-toggle { top: 70px; left: 12px; }
   .geographic-experience .map-view-toggle button { min-height: 48px; padding: 8px 10px; }
   .geographic-experience.directory-open .map-view-toggle { visibility: hidden; }
   .geographic-experience .mobile-map-reference { display: flex; align-items: center; position: absolute; top: 131px; left: 12px; min-height: 36px; padding: 4px 10px; border-radius: 7px; font-size: 11px; background: #fffffff0; z-index: 10; }
   .geographic-experience.directory-open .mobile-map-reference { visibility: hidden; }
-  .geographic-experience .maplibregl-ctrl-top-right { top: 60px; right: 4px; }
+  .geographic-experience .maplibregl-ctrl-top-right { top: 104px; right: 4px; }
   .geographic-experience .campus-detail { bottom: 68px; left: 12px; right: 12px; width: auto; max-height: 45dvh; padding: 10px 12px 0; }
   .geographic-experience .campus-detail:has(.campus-guidance) { max-height: 45dvh; }
   .geographic-experience .campus-guidance { margin-top: 8px; padding: 8px; }
@@ -390,7 +416,7 @@
   .geographic-experience .geo-message { top: 178px; }
   .geographic-experience .geo-location-controls { bottom: 12px; left: 130px; gap: 5px; }
   .geographic-experience .geo-location-controls button { padding: 8px 10px; font-size: 13px; }
-  .geographic-experience .journey-status { top: 70px; left: 12px; max-width: calc(100% - 78px); }
+  .geographic-experience .journey-status { top: 114px; left: 12px; max-width: calc(100% - 78px); }
   .geographic-experience .journey-status[open] { width: auto; right: 64px; }
   .geographic-experience .journey-options { bottom: 12px; left: 12px; }
   .geographic-experience.directory-open .journey-status,

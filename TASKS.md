@@ -1,6 +1,27 @@
 # Development milestones
 
-## Current priority - Keep the map clear and floors readable
+## Current priority - Choose a starting location and destination
+
+- [x] Add From/To searchable dropdowns for parking, buildings, service branches,
+  source-plan rooms and reviewed F starting points.
+- [x] Support parking-lot aliases, explicit Tim Hortons branches and ambiguous
+  room floors; keep keyboard selection, Escape and outside dismissal usable.
+- [x] Generate compact room/floor search metadata from the reviewed labels and
+  preserve it on PDF reimport without loading all interior geometry.
+- [x] Open and highlight mapped room selections, preserve floor identity in
+  shared destination links and update To from room selections on the map.
+- [x] Recalculate reviewed F corridor approaches when either endpoint changes;
+  clear stale paths while editing and handle identical corridor positions.
+- [x] Replace the Map options overlay with direct dropdown controls and reserve
+  Back/Next for the selected Follow preview camera.
+- [x] Pass 40 focused tests, build/type-check, lint and whitespace checks plus
+  three browser journeys; check 375/390px touch layouts, keyboard dismissal,
+  room/floor selection, GPS continuity and preview-marker clearance.
+- [ ] Map checked outdoor connections, service floors, actual door openings and
+  stairs/lifts before expanding automatic routing beyond the F corridor.
+- [ ] Geographically register the synthetic Campus scene before plotting GPS on it.
+
+## Previous milestone - Keep the map clear and floors readable
 
 - [x] Start overhead and default a selected building to its first supplied
   above-ground floor, while retaining exterior/stacked/basement choices.
@@ -123,7 +144,8 @@ illustrative. New routing is deliberately deferred until the map is satisfactory
 - [x] Pass 23 focused tests, three saved browser flows, build/type-check and lint;
   exercise all floors, phone layouts, failure/retry and Street/GPS continuity.
 - [ ] Verify actual room use, entrance access and final doors with the campus.
-- [ ] Index remaining rooms without inferring floors from room-code digits.
+- [x] Index remaining supplied room labels by floor without inferring floors
+  from room-code digits; source-label search does not establish door connections.
 - [ ] Establish measured scale, surveyed floor alignment and checked stairs/lifts
   before claiming architectural accuracy or cross-floor navigation.
 - [ ] Prove classroom finding with unfamiliar students on campus.

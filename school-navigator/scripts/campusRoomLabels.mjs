@@ -141,3 +141,16 @@ export function sourceRoomLabels(buildingId, level, crop) {
     point: [crop[0] + x / width * crop[2], crop[1] + y / height * crop[3]].map((value) => Math.round(value * 100) / 100),
   }))
 }
+
+export function roomDirectoryEntries(model) {
+  return model.floors.flatMap((floor) => {
+    const seen = new Set()
+    return floor.labels.flatMap((label) => label.code.split('/').map((part) =>
+      /^[A-Z]$/.test(part) ? label.code.split('/')[0].replace(/[A-Z]$/, part) : part
+    ).flatMap((code) => {
+      if (seen.has(code)) return []
+      seen.add(code)
+      return [{ code, buildingId: model.buildingId, level: floor.level, point: label.point, sourceCode: label.code }]
+    }))
+  })
+}

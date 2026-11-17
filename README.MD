@@ -8,10 +8,40 @@ to find these landmarks. Geographically registered places can be focused;
 unregistered entrances are source-only, not GPS positions. Source-marked
 entrances and parking do not imply verified pedestrian access or available spaces.
 
+## Choose your journey
+
+Use the two searchable dropdowns:
+
+- **From:** type or select your current location, such as **parking lot D**,
+  **Library**, **Tim Hortons**, a building or a source-plan room.
+- **To:** type or select your destination. A room opens its source floor and
+  highlights its label. Choose a branch/floor when multiple results match.
+
+Both Tim Hortons branches are explicit. Room search covers the supplied plans,
+not just F; printed codes repeated across floors remain separate choices.
+The dropdowns support arrow keys, Enter and Escape. Editing either endpoint
+removes the previous route until a valid location is selected.
+
+For a working route example, select **F / Corridor by washrooms** as From and
+**F114** as To. The reviewed corridor approach displays automatically. You can
+also choose supported F rooms as endpoints; the route starts in the corridor
+alongside the starting room, not inside it. Select **Follow preview** in the
+camera dropdown for manual Back/Next. A manual start does not request GPS.
+
+Parking, services and other buildings can be selected now, but **their connected
+walking routes are not mapped yet**. The app explains missing connections instead
+of drawing a line through walls. A service's building is known, not necessarily
+its floor. From is not saved; Copy link shares the destination and chosen room floor.
+The Campus scene still needs geographic registration before displaying real GPS.
+
+Map-display and camera dropdowns replace the large Map options panel. Source PDFs
+and limitations remain under About and destination details.
+
 Street View uses MapLibre and OpenFreeMap streets with OpenStreetMap building
 and parking footprints. **Enable location** requests outdoor positioning and shows
 a blue dot with an accuracy area in Street View only. Pan to inspect the map;
-**Stop location** is under Map options. With location enabled, the app chooses the view for you:
+use **Stop location** to end tracking. With location enabled and Auto view selected,
+the app chooses the view for you:
 
 - **Street View / Parking & arrival:** the provider's roads, buildings and nearby
   places, plus campus parking overlays. Browsing shows parking. A selected building
@@ -39,16 +69,16 @@ the app, but explicit **Stop location** prevents that foreground restart.
 The app itself does not calculate a road route or confirm the final vehicle
 entrance. The link does not include this app's GPS readings.
 
-The main map-mode switch and camera button row have been replaced by compact,
-expandable journey status and **Map options**. Destination cards keep the
+The main map-mode switch and camera button row have been replaced by compact
+journey status and direct map-display/camera dropdowns. Destination cards keep the
 building/floor visible; **Details & directions** expands secondary information.
 Camera framing accounts for these overlays rather than placing the floor behind
-them. Use the explicit browse override in Map options to explore another
+them. Use the Map display dropdown to explore another
 view, choose a camera, stop location or read the original PDF. Browsing pauses
 automatic switching until you choose Automatic again; it does not stop GPS.
 
-The original PDF is a reference document under Map options, not the Campus
-background. The **Campus overview** camera in Map options frames the buildings.
+The original PDF is a reference document under About, not the Campus
+background. The **Campus overview** camera choice frames the buildings.
 Provider heights in Street View can include
 estimates. Known provider service labels inside
 their mapped buildings (including both Tim Hortons locations) open the same
@@ -64,10 +94,10 @@ not available. No live AI extraction service is connected.
 
 ## Finding a building from a room code
 
-Search **F114** and select its result to focus the room on the existing Campus
-map after arrival, or use Map options to browse Campus View. Choose your actual
-starting position inside the corridor; the follow camera starts automatically.
-Use **Back / Next** to move a preview marker along the highlighted
+Search **F114** in To and select its result to focus the room on the existing Campus
+map after arrival, or use Map display to browse Campus View. Choose your actual
+starting position in From; a supported corridor approach calculates automatically.
+Select Follow preview and use **Back / Next** to move a marker along the highlighted
 **plan-based corridor approach**. Use **Overhead** to see the same route
 and room from above, without losing progress. This is manually stepped guidance,
 not live indoor location. It stops alongside the room; check campus signs for
@@ -82,7 +112,7 @@ there are no competing Simple floor / Original floor navigation modes.
 There are 23 floor layouts across A, C, D, E, F, H, J, K, M and N, including E's
 Basement (source Level 0). Basements are excluded from above-ground building stacks;
 select **Basement** for a separately labelled, raised cutaway. Only the selected interior is loaded; changing buildings cancels stale
-requests. B has no supplied floor plan. Camera choices in Map options help inspect
+requests. B has no supplied floor plan. The camera dropdown helps inspect
 the buildings. Interiors use solid pale room floors, white corridors and low grey
 cutaway walls, with simplified outlines instead of extruding every CAD detail.
 Complete source PDFs remain available for comparison.
@@ -90,13 +120,13 @@ Complete source PDFs remain available for comparison.
 All supplied floors show reviewed printed room numbers: 387 label occurrences
 across 23 floors, including repeated numbers. Labels do not disappear when zooming
 out; nearby labels use compact leader-line callouts. Beyond the F pilot these are
-annotations only, not newly searchable rooms or verified routes. Printed numbers
+searchable source-plan locations, not newly verified routes. Printed numbers
 do not establish floor identity, current room use or access.
 
 Floors share reviewed schematic anchors and retain their original proportions,
 not independently stretched crops. Alignment, scale and heights are approximate;
 some real floor silhouettes differ from the simplified campus outlines. These are
-not surveyed architectural models. Other buildings' rooms are not indexed yet.
+not surveyed architectural models. Searchable room labels do not establish doorway connections.
 There is no indoor positioning, cross-floor routing, guaranteed accessible route,
 emergency guidance or verified current room use.
 

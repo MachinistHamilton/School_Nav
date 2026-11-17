@@ -1,5 +1,35 @@
 # Architecture decisions
 
+## Use explicitly selected journey endpoints instead of assumed indoor GPS
+
+Use the same reusable, keyboard-accessible searchable picker for From and To.
+Keep field text separate from a committed location: arbitrary/unmatched text must
+not become a route endpoint. Editing a committed selection invalidates it and
+clears the old route. Require explicit branch/floor selection for ambiguous names;
+do not silently choose Tim Hortons C/M or either printed C108 floor.
+
+Generate a compact room/floor index alongside building imports from the reviewed
+label tables. Deduplicate identical codes only within a floor; preserve distinct
+floors and expose composite printed labels through their component code aliases.
+Source labels remain evidence of a location on a sheet, not verified doors or
+current use. Retain the detailed F room data over generated F label centres.
+The metadata ships separately from selected-only interior geometry.
+
+A manually chosen origin selects Campus browsing and is not inferred from GPS
+or persisted. Destination map taps, pickers and shared links retain room floor
+identity. This does not georeference the Campus coordinate frame.
+
+Calculate only along the existing F corridor: known inside starts or room-side
+corridor positions to supported destinations. Use the existing corridor coverage
+guard and guided steps. A room-origin route begins alongside that room, not
+through its wall. Same-position endpoints produce an explicit message, not an
+invalid zero-length route. Missing outdoor/inter-floor paths and service positions
+produce unavailable results, not success-shaped straight lines or invented doors.
+
+Use direct map-display and camera dropdowns instead of the large Map options
+overlay. Show Back/Next only for Follow preview. Keep source references and
+limitations in About/details; retain measured overlay insets and one map.
+
 ## Default to readable single-floor cutaways and a clear mobile map
 
 Start with the overhead Campus camera. A building opens its first supplied
