@@ -32,9 +32,14 @@ export interface CampusReferenceData {
 }
 
 const items = [...barrieBuildings, ...campusLandmarks]
+const buildingPoints = items.flatMap((item) => item.polygon ?? [])
+const buildingX = buildingPoints.map(([x]) => x), buildingY = buildingPoints.map(([, y]) => y)
 export const campusReference: CampusReferenceData = {
   bounds: [rasterPoint([0, height]), rasterPoint([width, 0])],
-  mapBounds: [referencePoint([0, campusSource.crop.height / 2]), referencePoint([campusSource.crop.width / 2, 0])],
+  mapBounds: [
+    referencePoint([Math.min(...buildingX) - 40, Math.max(...buildingY) + 40]),
+    referencePoint([Math.max(...buildingX) + 40, Math.min(...buildingY) - 40]),
+  ],
   corners: [rasterPoint([0, 0]), rasterPoint([width, 0]), rasterPoint([width, height]), rasterPoint([0, height])],
   footprints: {
     type: 'FeatureCollection',

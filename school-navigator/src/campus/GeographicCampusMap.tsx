@@ -8,8 +8,10 @@ import type { CampusFeatureId, CampusPlace } from './barrieCampus'
 import { resolveCampusService, visibleMapPlaces, type CampusViewMode, type ProviderPlace } from './campusMapPresentation'
 import { useCampusLocation } from './useCampusLocation'
 import type { CampusReferenceData } from './campusReference'
-import { loadCampusFloor } from './campusSourceRaster'
 import { campusBuildingShells, type BuildingGeometry, type BuildingFloorView } from './interiors/campusBuildingModels'
+import { campusFloorPoint, type CampusCamera, type CampusGuidance } from './interiors/campusGuidance'
+import { planRooms, type PlanRoom } from './interiors/interiorPlans'
+import { fSimpleFloor } from './interiors/fSimpleFloor'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 setWorkerUrl(workerUrl)
@@ -32,6 +34,13 @@ interface Props {
   reference: CampusReferenceData
   interior: BuildingGeometry | null
   floorView: BuildingFloorView
+  campusCamera: CampusCamera
+  cameraSnap: number
+  onCameraChange: (camera: CampusCamera) => void
+  room?: PlanRoom
+  guidance: CampusGuidance | null
+  onRoomSelect: (code: string) => void
+  selectedService?: CampusPlace
 }
 
 type MapMarker = { marker: Marker; place: MapPlace; button: HTMLButtonElement }
@@ -66,37 +75,24 @@ function updateMarkerVisibility(map: Map, entries: MapMarker[], selected: Campus
   }
 }
 
-export default function GeographicCampusMap({ footprints, places, parkingArea, buildingPoiNames, services, providerPlace, onProviderSelect, onTravelModeChange, selected, focus, resetKey, onSelect, travelMode, sourceUrl, reference, interior, floorView }: Props) {
+export default function GeographicCampusMap({ footprints, places, parkingArea, buildingPoiNames, services, providerPlace, onProviderSelect, onTravelModeChange, selected, focus, resetKey, onSelect, travelMode, sourceUrl, reference, interior, floorView, campusCamera, cameraSnap, onCameraChange, room, guidance, onRoomSelect, selectedService }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<Map | null>(null)
   const loadedMap = useRef<Map | null>(null)
   const markers = useRef<MapMarker[]>([])
   const interiorId = travelMode === 'walking' ? interior?.features[0]?.properties.campusId ?? null : null
-  const latest = useRef({ onSelect, onProviderSelect, selected, travelMode, interiorId })
+  const latest = useRef({ onSelect, onProviderSelect, onRoomSelect, selected, travelMode, interiorId })
   const providerLayers = useRef<LayerSpecification[]>([])
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [following, setFollowing] = useState(false)
-  const [is3D, setIs3D] = useState(true)
-  const [floorCanvas, setFloorCanvas] = useState<HTMLCanvasElement | null>(null)
-  const [floorError, setFloorError] = useState('')
-  const [floorAttempt, setFloorAttempt] = useState(0)
   const activeMode = useRef<CampusViewMode | null>(null)
   const streetCamera = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number } | null>(null)
   const lastFocus = useRef({ focus, resetKey, mode: travelMode })
-  const framedBuilding = useRef<{ id: string; resetKey: number } | null>(null)
   const location = useCampusLocation()
 
-  useEffect(() => {
-    if (travelMode !== 'walking' || floorCanvas) return
-    let active = true
-    loadCampusFloor().then((canvas) => { if (active) { setFloorCanvas(canvas); setFloorError('') } },
-      (cause: unknown) => { if (active) setFloorError(cause instanceof Error ? cause.message : 'The original campus map could not load.') })
-    return () => { active = false }
-  }, [travelMode, floorCanvas, floorAttempt])
-
-  useEffect(() => { latest.current = { onSelect, onProviderSelect, selected, travelMode, interiorId } }, [onSelect, onProviderSelect, selected, travelMode, interiorId])
+  useEffect(() => { latest.current = { onSelect, onProviderSelect, onRoomSelect, selected, travelMode, interiorId } }, [onSelect, onProviderSelect, onRoomSelect, selected, travelMode, interiorId])
   useEffect(() => {
     if (!container.current) return
     // oxlint-disable-next-line react/set-state-in-effect -- A recreated map must wait for its own load event.
@@ -125,9 +121,15 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     map.on('error', () => setError('Some online map data could not load. Check your connection, retry, or open the source PDF.'))
     map.on('webglcontextlost', () => setError('The map display was interrupted. Retry or open the source PDF.'))
     map.on('dragstart', () => setFollowing(false))
-    map.on('pitchend', () => setIs3D(map.getPitch() > 15))
     function updateMarkers() {
       const available = latest.current.travelMode === 'walking' ? reference.places : places
+      for (const entry of markers.current) {
+        const title = entry.button.querySelector('.geo-marker-title')
+        const directory = services.filter((service) => service.buildings.some((id) => id === entry.place.id))
+        const featured = directory.find((service) => service.id === 'tim-hortons' || service.id === 'library') ?? directory[0]
+        if (title) title.textContent = latest.current.travelMode === 'walking' && featured
+          ? `${featured.name}${directory.length > 1 ? ` +${directory.length - 1} places` : ''}` : entry.place.subtitle ?? entry.place.name
+      }
       const entries = markers.current.filter((entry) => available.some((place) => place.id === entry.place.id) && entry.place.id !== latest.current.interiorId)
       markers.current.filter((entry) => !entries.includes(entry)).forEach((entry) => { entry.button.style.display = 'none' })
       updateMarkerVisibility(map, entries, latest.current.selected, latest.current.travelMode)
@@ -208,6 +210,10 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
         filter: ['==', ['get', 'kind'], 'wall'],
         paint: { 'fill-extrusion-color': '#77838a', 'fill-extrusion-opacity': .8,
           'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'] } })
+      map.addSource('reference-guidance', { type: 'geojson', data: empty })
+      map.addLayer({ id: 'reference-guidance-line', type: 'line', source: 'reference-guidance',
+        paint: { 'line-color': '#167451', 'line-width': 6, 'line-opacity': .95 },
+        layout: { 'line-cap': 'round', 'line-join': 'round' } })
       const allPlaces = [...places, ...reference.places.filter((place) => !places.some((item) => item.id === place.id))]
       markers.current = allPlaces.map((place) => {
         const button = document.createElement('button')
@@ -234,6 +240,10 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       map.on('click', (event) => {
         if (latest.current.travelMode === 'walking') {
           const hit = map.queryRenderedFeatures(event.point, { layers: ['reference-walls', 'reference-surfaces', 'reference-shells', 'reference-hit'] })[0]
+          if (typeof hit?.properties.roomCode === 'string') {
+            latest.current.onRoomSelect(hit.properties.roomCode)
+            return
+          }
           const place = reference.places.find((item) => item.id === hit?.properties.campusId)
           if (place) latest.current.onSelect(place.id)
           return
@@ -280,15 +290,6 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
 
   useEffect(() => {
     const map = instance.current
-    if (!map || !ready || loadedMap.current !== map || !floorCanvas || map.getSource('reference-floor')) return
-    map.addSource('reference-floor', { type: 'canvas', canvas: floorCanvas, coordinates: reference.corners, animate: false })
-    map.addLayer({ id: 'reference-floor', type: 'raster', source: 'reference-floor',
-      layout: { visibility: travelMode === 'walking' ? 'visible' : 'none' },
-      paint: { 'raster-fade-duration': 0 } }, 'reference-hit')
-  }, [floorCanvas, ready, reference, travelMode])
-
-  useEffect(() => {
-    const map = instance.current
     if (!map || !ready || loadedMap.current !== map) return
     const walking = travelMode === 'walking'
     const selection = places.find((place) => place.id === selected)
@@ -300,7 +301,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       map.setLayoutProperty(layer.id, 'visibility', walking ? 'none' : layer.layout?.visibility ?? 'visible')
     }
     for (const id of ['campus-mask', 'campus-pois', 'campus-building-boundaries']) map.setLayoutProperty(id, 'visibility', 'none')
-    for (const id of ['reference-background', 'reference-hit', 'reference-selection', 'reference-floor', 'reference-shells', 'reference-bands', 'reference-surfaces', 'reference-walls']) {
+    for (const id of ['reference-background', 'reference-hit', 'reference-selection', 'reference-shells', 'reference-bands', 'reference-surfaces', 'reference-walls', 'reference-guidance-line']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', walking ? 'visible' : 'none')
     }
     for (const id of ['campus-parking', 'campus-building-footprints', 'campus-selection', 'provider-selection', 'location-dot', 'location-accuracy']) {
@@ -320,6 +321,8 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     if (!map || !ready || loadedMap.current !== map) return
     map.setTransformCameraUpdate(null)
     if (activeMode.current !== travelMode) {
+      map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })
+      map.setMaxZoom(travelMode === 'walking' ? 24 : 22)
       if (travelMode === 'walking') {
         streetCamera.current = { center: map.getCenter().toArray(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }
         const camera = map.cameraForBounds(reference.mapBounds, { padding: 35 })
@@ -330,14 +333,14 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     const constrainCampus = () => {
       map.setTransformCameraUpdate(null)
       if (travelMode !== 'walking') return
-      const overview = map.cameraForBounds(reference.bounds, { padding: 35 })
+      const overview = map.cameraForBounds(reference.mapBounds, { padding: 75 })
       if (!overview || overview.zoom === undefined) {
-        setError('The original campus map could not be fitted to this screen.')
+        setError('The campus buildings could not be fitted to this screen.')
         return
       }
       const minZoom = overview.zoom
       map.setTransformCameraUpdate((next) => ({
-        center: new MapLngLat(...clampToBounds([next.center.lng, next.center.lat], reference.bounds)),
+        center: new MapLngLat(...clampToBounds([next.center.lng, next.center.lat], reference.mapBounds)),
         zoom: Math.max(next.zoom, minZoom),
       }))
     }
@@ -378,16 +381,113 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     }
     map.setPaintProperty('reference-surfaces', 'fill-extrusion-opacity', floorView === 'all' ? .42 : .94)
     map.setPaintProperty('reference-walls', 'fill-extrusion-opacity', floorView === 'all' ? .65 : .86)
-    if (!shown || !id) { framedBuilding.current = null; return }
-    if (framedBuilding.current?.id === id && framedBuilding.current.resetKey === resetKey) return
-    framedBuilding.current = { id, resetKey }
-    const bounds = new LngLatBounds()
-    for (const feature of shown.features) for (const point of feature.geometry.coordinates[0]) bounds.extend([point[0], point[1]])
-    const phone = window.matchMedia('(max-width: 680px)').matches
-    const height = map.getContainer().clientHeight
-    map.fitBounds(bounds, { padding: phone ? { top: Math.min(180, height * .26), bottom: Math.min(410, height * .55), left: 38, right: 38 }
-      : { top: 120, bottom: 160, left: 60, right: Math.min(360, map.getContainer().clientWidth * .55) }, maxZoom: 21, pitch: 52, duration: 650 })
   }, [interior, floorView, ready, travelMode, resetKey])
+
+  useEffect(() => {
+    const map = instance.current
+    if (!map || !ready || loadedMap.current !== map) return
+    const activeRoom = travelMode === 'walking' && interior && typeof floorView === 'number' && room?.level === floorView ? room : undefined
+    map.setPaintProperty('reference-surfaces', 'fill-extrusion-color', ['case',
+      ['==', ['get', 'roomCode'], activeRoom?.code ?? ''], '#edbe64',
+      ['==', ['get', 'kind'], 'surface'], '#f7f8f6', '#c1c8c8'])
+    const shown = travelMode === 'walking' && interior && guidance && floorView === 1 ? guidance : null
+    map.getSource<GeoJSONSource>('reference-guidance')?.setData({ type: 'FeatureCollection', features: shown
+      ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: shown.points } }] : [] })
+  }, [interior, room, guidance, floorView, ready, travelMode])
+
+  useEffect(() => {
+    const map = instance.current
+    if (!map || !ready || loadedMap.current !== map || travelMode !== 'walking' || !interior) return
+    const labels: Marker[] = []
+    const entries: { marker: Marker; element: HTMLElement; selected: boolean }[] = []
+    for (const item of planRooms.filter((item) => item.buildingId === interiorId && (floorView === item.level || floorView === 'all'))) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'campus-room-label'
+      button.textContent = item.code
+      button.setAttribute('aria-label', `${item.code} ${item.name}`)
+      button.setAttribute('aria-pressed', String(item.code === room?.code))
+      button.addEventListener('click', (event) => { event.stopPropagation(); latest.current.onRoomSelect(item.code) })
+      const marker = new Marker({ element: button }).setLngLat(campusFloorPoint(item.buildingId, item.level, item.point)).addTo(map)
+      labels.push(marker)
+      entries.push({ marker, element: button, selected: item.code === room?.code })
+    }
+    if (interiorId === 'F') for (const landmark of fSimpleFloor.landmarks) {
+      const element = document.createElement('span')
+      element.className = 'campus-floor-landmark'
+      element.textContent = landmark.kind === 'washroom' ? 'WC' : 'Entrance'
+      element.setAttribute('aria-label', landmark.name)
+      element.title = landmark.name
+      const marker = new Marker({ element }).setLngLat(campusFloorPoint('F', 1, landmark.point)).addTo(map)
+      labels.push(marker)
+      entries.push({ marker, element, selected: false })
+    }
+    if (guidance && floorView === 1) {
+      const element = document.createElement('div')
+      element.className = 'campus-guided-person'
+      element.setAttribute('role', 'img')
+      element.setAttribute('aria-label', `Route preview marker, step ${guidance.index + 1}; not live location`)
+      element.textContent = 'You'
+      labels.push(new Marker({ element, anchor: 'bottom' }).setLngLat(guidance.steps[guidance.index].position).addTo(map))
+    }
+    const update = () => {
+      for (const entry of entries) entry.element.style.display = entry.selected || map.getZoom() >= 21.3 ? '' : 'none'
+    }
+    update()
+    map.on('move', update)
+    return () => { map.off('move', update); labels.forEach((marker) => marker.remove()) }
+  }, [interior, interiorId, floorView, room, guidance, ready, travelMode])
+
+  useEffect(() => {
+    const map = instance.current
+    const place = reference.places.find((item) => item.id === selected)
+    if (!map || !ready || travelMode !== 'walking' || !selectedService || !place) return
+    const element = document.createElement('div')
+    element.className = 'campus-service-label'
+    element.textContent = `${selectedService.name} / Building ${selected} only`
+    element.title = 'Service-to-building assignment from the campus directory. Floor and exact position not mapped.'
+    const marker = new Marker({ element }).setLngLat(place.position).addTo(map)
+    return () => { marker.remove() }
+  }, [ready, travelMode, selectedService, selected, reference])
+
+  useEffect(() => {
+    const map = instance.current
+    if (!map || !ready || loadedMap.current !== map || travelMode !== 'walking') return
+    const frame = () => {
+      map.stop()
+      map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })
+      const phone = map.getContainer().clientWidth < 680
+      const height = map.getContainer().clientHeight
+      const padding = phone ? { top: Math.min(180, height * .25), bottom: Math.min(390, height * .48), left: 35, right: 35 }
+        : { top: 105, bottom: 155, left: 55, right: Math.min(380, map.getContainer().clientWidth * .45) }
+      const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 550
+      if (campusCamera === 'overview') {
+        map.fitBounds(reference.mapBounds, { padding: 45, bearing: 0, pitch: 50, duration })
+        return
+      }
+      if (campusCamera === 'follow' && guidance && interior && floorView === 1) {
+        const step = guidance.steps[guidance.index]
+        map.easeTo({ center: step.position, zoom: phone ? 22.1 : 22.7, bearing: step.bearing, pitch: 60, padding, duration })
+        return
+      }
+      if (!interior) {
+        map.easeTo({ pitch: campusCamera === 'top' ? 0 : 52, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration })
+        return
+      }
+      const bounds = new LngLatBounds()
+      const selectedRoom = typeof floorView === 'number' && room?.level === floorView
+        ? interior.features.filter((feature) => feature.properties.roomCode === room.code) : []
+      for (const feature of selectedRoom.length ? selectedRoom : interior.features) {
+        for (const point of feature.geometry.coordinates[0]) bounds.extend([point[0], point[1]])
+      }
+      if (guidance) for (const point of guidance.points) bounds.extend(point)
+      map.fitBounds(bounds, { padding, maxZoom: selectedRoom.length ? 23 : 21.8,
+        pitch: campusCamera === 'top' ? 0 : 52, bearing: 0, duration })
+    }
+    frame()
+    map.on('resize', frame)
+    return () => { map.off('resize', frame) }
+  }, [interior, floorView, room, guidance, campusCamera, cameraSnap, ready, travelMode, resetKey, reference])
 
   useEffect(() => {
     const map = instance.current
@@ -402,21 +502,18 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
   }, [location.fix, following, ready, travelMode])
 
   return <div className="geographic-map">
-    <div ref={container} className="geographic-canvas" aria-label={travelMode === 'walking' ? 'Original campus map' : 'Geographic campus map'} />
+    <div ref={container} className="geographic-canvas" aria-label={travelMode === 'walking' ? '3D campus map' : 'Geographic campus map'} />
     {!ready && !error && <div className="geo-message" role="status">Loading the real-world campus map...</div>}
     {error && <div className="geo-message" role="alert"><p>{error}</p>
       <button type="button" onClick={() => { setReady(false); setError(''); setAttempt((value) => value + 1) }}>Retry map</button>
       <a href={sourceUrl} target="_blank" rel="noreferrer">Open source PDF</a>
     </div>}
-    {travelMode === 'walking' && !floorCanvas && <div className="geo-message" role={floorError ? 'alert' : 'status'}>
-      <p>{floorError || 'Preparing the original campus map...'}</p>
-      {floorError && <><button type="button" onClick={() => setFloorAttempt((value) => value + 1)}>Retry original map</button>
-        <a href={sourceUrl} target="_blank" rel="noreferrer">Open source PDF</a></>}
-    </div>}
     <div className="geo-location-controls">
       {travelMode === 'walking' && <>
-        <button type="button" aria-label="3D buildings" aria-pressed={is3D} disabled={!ready} onClick={() => instance.current?.easeTo({ pitch: is3D ? 0 : 52, duration: 400 })}>{is3D ? 'Top view' : '3D view'}</button>
-        <button type="button" disabled={!ready} onClick={() => instance.current?.fitBounds(reference.mapBounds, { padding: 45, bearing: 0, pitch: 50 })}>Campus overview</button>
+        <button type="button" aria-pressed={campusCamera === 'top'} disabled={!ready} onClick={() => onCameraChange('top')}>Top-down</button>
+        <button type="button" aria-pressed={campusCamera === '3d'} disabled={!ready} onClick={() => onCameraChange('3d')}>3D buildings</button>
+        <button type="button" aria-label="Follow route camera" aria-pressed={campusCamera === 'follow'} disabled={!ready || !guidance || !interior} onClick={() => onCameraChange('follow')}>Follow route</button>
+        <button type="button" aria-pressed={campusCamera === 'overview'} disabled={!ready} onClick={() => onCameraChange('overview')}>Campus overview</button>
       </>}
       <button type="button" className="geo-locate" disabled={!ready || location.status === 'locating'} aria-pressed={following && location.status === 'tracking' && travelMode === 'driving'} onClick={() => {
         if (travelMode === 'walking') onTravelModeChange('driving')
@@ -424,14 +521,15 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
         if (!location.fix) location.start()
       }}>{travelMode === 'walking' ? 'Location in Street View' : location.status === 'locating' ? 'Finding location...' : following && location.fix ? 'Following you' : location.fix ? 'Recenter on me' : 'Use my location'}</button>
       {(location.status === 'locating' || location.status === 'tracking') && <button type="button" onClick={() => { location.stop(); setFollowing(false) }}>Stop location</button>}
-      <button type="button" onClick={() => {
+      {travelMode === 'driving' && <button type="button" onClick={() => {
         setFollowing(false)
         const map = instance.current
-        if (map) map.fitBounds(travelMode === 'walking' ? reference.bounds : campusBounds, { padding: 35, bearing: 0, pitch: 0 })
-      }}>{travelMode === 'walking' ? 'Full map & legend' : 'Show campus'}</button>
+        if (map) map.fitBounds(campusBounds, { padding: 35, bearing: 0, pitch: 0 })
+      }}>Show campus</button>}
     </div>
     <div className="geo-location-status" role={location.error ? 'alert' : 'status'}>
-      {location.error || (travelMode === 'walking' ? `Original campus map. ${location.status === 'tracking' ? 'GPS tracking continues in Street View; no GPS dot on this schematic.' : 'Select a building to explore inside.'}`
+      {location.error || (travelMode === 'walking' ? guidance ? `${guidance.roomCode} / Manual route preview, not live location.`
+        : `Schematic campus. ${location.status === 'tracking' ? 'GPS tracking continues in Street View; no GPS dot on this schematic.' : interiorId ? `Building ${interiorId} floors in place. Source alignment is approximate.` : 'Select a building to explore inside.'}`
         : location.fix ? `Location accuracy: +/- ${Math.round(location.fix.accuracy)} m${location.fix.accuracy > 50 ? ' - weak signal; do not rely on it near entrances.' : '. Outdoor positioning only.'}`
         : travelMode === 'driving' ? 'Parking & arrival. Driving directions unavailable.'
           : 'Buildings & services. Walking directions unavailable.')}

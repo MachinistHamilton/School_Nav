@@ -7,6 +7,8 @@ import type { Point2 } from '../../types/school'
 import { buildingPlanLevels, classroomApproach, fEntrances, findPlanRoom, parseInteriorBuilding, planRooms,
   type InteriorBuilding, type InteriorFloor, type PlanRoom } from './interiorPlans'
 import './InteriorExplorer.css'
+import SimpleFloorView from './SimpleFloorView'
+import { floorLabel } from './interiorPlans'
 
 interface Props { building: CampusBuilding; initialRoom: string | null; initialLevel?: number; onClose: () => void }
 
@@ -103,7 +105,7 @@ function FloorView({ floor, rooms, selected, route, flat, onFlat, onSelect }: {
   if (error) return <div className="interior-error" role="alert"><p>{error}</p><button type="button" onClick={() => { setError(''); setAttempt((value) => value + 1) }}>Retry floor image</button></div>
   if (!texture) return <p className="interior-error" role="status">Loading the source floor...</p>
   if (flat) return <div className="interior-original">
-    <svg viewBox={floor.crop.join(' ')} aria-label={`Original floor ${floor.level}, with selected room and corridor approach`}>
+    <svg viewBox={floor.crop.join(' ')} aria-label={`Original ${floorLabel(floor.level).toLowerCase()}, with selected room and corridor approach`}>
       <image href={`${import.meta.env.BASE_URL}${floor.imageUrl.slice(1)}`} x={floor.crop[0]} y={floor.crop[1]} width={floor.crop[2]} height={floor.crop[3]} />
       {route.length > 1 && <polyline points={route.map((point) => point.join(',')).join(' ')} fill="none" stroke="#12694d" strokeWidth={6} />}
       {rooms.map((room) => <circle key={room.code} cx={room.point[0]} cy={room.point[1]} r={18}
@@ -130,6 +132,7 @@ export default function InteriorExplorer({ building, initialRoom, initialLevel, 
   const [query, setQuery] = useState('')
   const [start, setStart] = useState('')
   const [flat, setFlat] = useState(false)
+  const [simple, setSimple] = useState(building.id === 'F')
   useEffect(() => {
     const element = dialog.current
     element?.showModal()
@@ -167,12 +170,12 @@ export default function InteriorExplorer({ building, initialRoom, initialLevel, 
       <div><span className="small-heading">EXPLORE INSIDE</span><h1 id="interior-title">Building {building.id} <span>{building.shortName}</span></h1></div>
       <a href={`${import.meta.env.BASE_URL}campus-plans/${building.id}.pdf`} target="_blank" rel="noreferrer">Complete source PDF</a>
     </header>
-    <p className="interior-provenance">Source-plan 3D preview. Wall heights are illustrative; floor alignment, doors and routes are not field-verified. No live indoor positioning.</p>
+    <p className="interior-provenance">{simple ? 'Simplified F pilot. Choose a room, then your actual inside-corridor starting position. ' : 'Source-plan preview. Wall heights are illustrative. '}Doors, connections and current access need on-site checks. No live indoor positioning.</p>
     {error ? <div className="interior-error" role="alert"><p>{error}</p><button type="button" onClick={() => { setError(''); setAttempt((value) => value + 1) }}>Retry building</button></div>
       : !floor ? <p className="interior-error" role="status">Loading Building {building.id}...</p>
         : <div className="interior-layout"><aside className="interior-directory">
           <div className="interior-floors" role="group" aria-label="Building floor">{model?.floors.map((item) =>
-            <button type="button" key={item.id} aria-pressed={item.level === level} onClick={() => { setLevel(item.level); setCode(''); setStart(''); setQuery('') }}>Level {item.level}</button>)}</div>
+            <button type="button" key={item.id} aria-pressed={item.level === level} onClick={() => { setLevel(item.level); setCode(''); setStart(''); setQuery('') }}>{floorLabel(item.level)}</button>)}</div>
           <h2>{rooms.length ? 'Find a room' : 'Explore this floor'}</h2>
           {rooms.length ? <>
             <label className="interior-search">Room or service<input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Try F114 or CAD Lab" /></label>
@@ -182,7 +185,7 @@ export default function InteriorExplorer({ building, initialRoom, initialLevel, 
             </div>
           </> : <p>The floor layout is available in 3D. Room hotspots and corridor approaches for this building have not been reviewed yet; use its source labels.</p>}
           {selected && <section className="interior-destination" aria-label="Indoor destination">
-            <h2>{selected.code} <small>{selected.name}</small></h2><p>Building {building.id} / Level {level} / Shown in supplied plan</p>
+            <h2>{selected.code} <small>{selected.name}</small></h2><p>Building {building.id} / {floorLabel(level)} / Shown in supplied plan</p>
             <button type="button" onClick={() => stage.current?.parentElement?.scrollTo({ top: 0, behavior: 'smooth' })}>Show {selected.code} on floor</button>
             {selected.corridorX !== undefined && <label>Where are you starting?<select value={start} onChange={(event) => setStart(event.target.value)}>
               <option value="">Choose where you are standing</option>{fEntrances.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -190,15 +193,18 @@ export default function InteriorExplorer({ building, initialRoom, initialLevel, 
             {result.status === 'found' ? <><strong className="interior-route-label">Plan-based corridor approach</strong><ol>{result.instructions.map((instruction) => <li key={instruction}>{instruction}</li>)}</ol>
               <p>Check signs and access on site. No distance, travel time, accessible-route or emergency-route guarantee.</p></> : <p role="status">{result.message}</p>}
           </section>}
-        </aside><main ref={stage} className="interior-stage" aria-label={`Building ${building.id} level ${level} floor view`}>
+        </aside><main ref={stage} className={`interior-stage${simple ? ' simple-stage' : ''}`} aria-label={`Building ${building.id} ${floorLabel(level)} floor view`}>
           <div className="interior-view-controls" role="group" aria-label="Floor presentation">
-            <button type="button" aria-pressed={!flat} onClick={() => setFlat(false)}>3D cutaway</button>
-            <button type="button" aria-pressed={flat} onClick={() => setFlat(true)}>Original floor</button>
-            <span>Level {level}{selected ? ` / ${selected.code}` : ''}</span>
+            {building.id === 'F' && <button type="button" aria-pressed={simple} onClick={() => setSimple(true)}>Simple floor</button>}
+            <button type="button" aria-pressed={!simple && !flat} onClick={() => { setSimple(false); setFlat(false) }}>3D cutaway</button>
+            <button type="button" aria-pressed={!simple && flat} onClick={() => { setSimple(false); setFlat(true) }}>Original floor</button>
+            <span>{floorLabel(level)}{selected ? ` / ${selected.code}` : ''}</span>
           </div>
-          <div className="interior-scene"><FloorView key={floor.id} floor={floor} rooms={rooms} selected={selected} route={route}
-            flat={flat} onFlat={() => setFlat(true)} onSelect={setCode} /></div>
-          <footer>{flat ? 'Source drawing with selected room and reviewed corridor approach.' : 'Drag to orbit; scroll or pinch to zoom. Blue source linework is raised into a cutaway; it is not a surveyed architectural model.'}</footer>
+          <div className="interior-scene">{simple ? <SimpleFloorView key={code} rooms={rooms} selected={selected} route={route} onSelect={setCode} />
+            : <FloorView key={floor.id} floor={floor} rooms={rooms} selected={selected} route={route}
+              flat={flat} onFlat={() => setFlat(true)} onSelect={setCode} />}</div>
+          <footer>{simple ? 'Rooms are selectable. Green approaches stop in the corridor, not at an invented doorway.'
+            : flat ? 'Source drawing with selected room and reviewed corridor approach.' : 'Drag to orbit; scroll or pinch to zoom. Blue source linework is raised into a cutaway; it is not a surveyed architectural model.'}</footer>
         </main></div>}
   </dialog>
 }

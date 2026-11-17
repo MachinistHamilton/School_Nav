@@ -7,6 +7,10 @@ export const buildingPlanLevels: Partial<Record<BuildingCode, readonly number[]>
   H: [1, 2], J: [1, 2], K: [1, 2, 3], M: [1, 2, 3], N: [1, 2, 3],
 }
 
+export function floorLabel(level: number): string {
+  return level === 0 ? 'Basement' : `Level ${level}`
+}
+
 export interface InteriorFloor {
   id: string
   level: number

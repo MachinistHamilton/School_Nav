@@ -56,8 +56,9 @@ describe('Source PDF vector conversion', () => {
       for (const floor of model.floors) {
         const geometry = campusBuildingInterior(model, floor.level)
         const expected = combined.features.filter((feature) => feature.properties.level === floor.level)
-        expect(geometry.features).toEqual(expected)
-        expect(geometry.features.some((feature) => feature.properties.kind === 'wall')).toBe(true)
+        if (floor.level === 0) expect(expected).toHaveLength(0)
+        else expect(geometry.features).toEqual(expected)
+        expect(geometry.features.some((feature) => feature.properties.kind === (code === 'F' ? 'room' : 'wall'))).toBe(true)
         expect(geometry.features.some((feature) => feature.properties.kind !== 'wall')).toBe(true)
         for (const feature of geometry.features) {
           expect(feature.properties.campusId).toBe(code)

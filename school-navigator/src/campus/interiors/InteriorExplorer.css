@@ -23,6 +23,7 @@
 .interior-destination { border-top: 1px solid #d6dfd9; padding-top: 4px; }
 .interior-destination h2 small { display: block; font-size: 14px; font-weight: 400; }
 .interior-destination p { font-size: 12px; color: #5d6f63; }
+.interior-destination label { display: grid; gap: 5px; margin-top: 12px; }
 .interior-destination ol { padding-left: 20px; }
 .interior-destination li { margin: 10px 0; }
 .interior-route-label { display: block; color: #12694d; margin-top: 16px; }
@@ -45,6 +46,7 @@
   .interior-provenance { padding: 8px 12px; }
   .interior-layout { display: flex; flex-direction: column; overflow-y: auto; }
   .interior-stage { order: -1; flex: 0 0 52vh; min-height: 360px; }
+  .interior-stage.simple-stage { flex-basis: 60vh; min-height: 440px; }
   .interior-directory { overflow: visible; padding: 14px; border: 0; flex-shrink: 0; }
   .interior-view-controls { padding: 8px; }
   .interior-rooms { max-height: 180px; }

@@ -1,5 +1,69 @@
 # Architecture decisions
 
+## Refine one 3D Campus scene instead of offering competing floor viewers
+
+The user's correction supersedes the separate F Simple floor / Original floor
+navigation introduced below. Keep the existing MapLibre Campus scene, grey
+low-poly buildings and registered source floors. Top-down, 3D buildings and
+Follow route change its camera, not its dataset or renderer. Floor-plan PDFs
+are evidence/reference links. Do not change Street View's provider presentation,
+parking or GPS behavior.
+
+The user chose guided third-person interaction: follow a manually selected marker
+along the existing reviewed F approach, with Back/Next rather than free walking.
+Camera progress is dashboard state; the map receives geometry, route, marker
+position and camera mode through props. Route interpolation preserves every bend
+and endpoint; spacing is in source drawing units and must not become metres/ETA.
+The camera faces down the corridor, ignoring tiny entrance offsets for heading
+only. No route geometry or indoor location is inferred from camera movement.
+
+Use low F room floors with grey cutaway perimeter walls, labelled rooms, washrooms
+and source entrance positions in place. Maintain the underlying source identities,
+registrations and selected-only loading. Keep basements separate. Other buildings
+retain their source-linework models; do not claim new semantic door/stair data.
+
+Services remain directory-backed building assignments until a floor position is
+actually transcribed. Expose all services in Campus browse/search and surface
+key service names on building labels, including Tim Hortons at C/M and Library
+at K. Explicitly label selected services as building-only, with their floor and
+exact position unmapped. Never transform provider POIs into invented indoor points.
+
+Clear retained camera padding before a new fit, and reset it and the Campus-only
+close zoom limit when returning to Street View. Otherwise a phone's follow-camera
+insets can prevent a top-down fit or leak into the geographic camera.
+
+## Use source plans as evidence, not the student interface
+
+The source/reference and basement rules below remain. The separate default SVG
+presentation and comparison modes are superseded by the integrated scene above.
+
+Remove the Campus image floor and its PDF-render/loading lifecycle from the active
+map. Keep neutral schematic surroundings, grey building shapes, selectable labels
+and original PDF reference links. Fit the building extent rather than the source
+page. Retain the source transform for consistent positions without suggesting that
+these are GPS coordinates. Preserve the existing Street renderer and GPS boundary.
+This supersedes prior decisions requiring the original image below the models.
+
+Pilot semantic simplification in F, not a simultaneous campus-wide rewrite.
+Maintain a small typed set of simplified room polygons, corridor areas and
+source-marked entrance/washroom landmarks. Reuse transcribed room identities and
+existing reviewed corridor approaches rather than deriving new door/stair
+connections from PDF strokes. F's in-place campus preview uses these same basic
+areas; its default interior presentation is an interactive top-down SVG driven by
+data passed through props. Keep presentation and camera state out of the model.
+Source-image/3D comparisons remain explicit alternatives.
+
+Preserve uncertainty: F's internal doors and stair/lift connections are not
+established by this simplified drawing. Source-marked entrances do not establish
+outdoor-to-indoor routes. Existing pilot starts remain inside the corridor; paths
+stop alongside rooms. No new route coverage or first-person mode is added.
+
+Level 0 means Basement. Use `(level - 1) * floorHeight` as the illustrative logical
+elevation, omit basements from exterior/above-ground stacks, and label Level 0 as
+Basement throughout the active floor controls and source viewer. MapLibre cannot
+extrude below ground: explicitly selected basement geometry is lifted solely as
+a labelled cutaway. Do not silently turn it into the ground floor or renumber PDFs.
+
 ## Keep lightweight buildings and registered floors on the existing campus map
 
 Use MapLibre fill extrusions for translucent grey exterior storeys, floor bands

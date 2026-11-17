@@ -2,7 +2,77 @@
 
 ## Vision
 
-### Current milestone: in-place campus buildings and floors
+### Current milestone: one 3D Campus scene with camera presets
+
+Refine the existing Campus map rather than replace it with parallel floor
+viewers. Street View's provider buildings, parking, controls and outdoor GPS
+remain unchanged. Campus View retains grey, low-poly buildings and selected-only
+source-plan interiors, without the background image.
+
+**Top-down**, **3D buildings** and **Follow route** are camera presets on that
+same scene. Top-down snaps to the selected floor/room and approach; 3D exposes
+cutaway walls. F uses 19 selectable room floors with low perimeter walls, its
+source-backed corridor, washrooms and entrance markers. Search and room selection
+stay on the Campus map; Simple floor / Original floor are no longer alternative
+student navigation modes. Building PDFs are reference links, not replacements
+for the model. Other buildings keep their existing source-linework interiors.
+
+The approved guided camera follows a manually chosen marker along the existing
+F corridor approaches with **Back / Next** controls. This is a route preview,
+not indoor GPS or confirmation that the student moved. Switching cameras retains
+the chosen route and progress. Changing room/start resets progress; unsupported
+rooms, exterior selection and floor changes clear the displayed guidance.
+No new door crossings, stairs/lifts or inter-floor routes are inferred.
+
+All 31 directory services are browsable alongside buildings. Campus labels
+surface services including Tim Hortons (C and M) and the Library (K).
+Service selections retain their building assignment and multi-building choices;
+where only a building is established, the map explicitly says that the floor
+and exact position are not mapped. Provider coordinates are not transplanted
+onto schematic floors. Basement handling remains as described below.
+
+### Previous milestone: clean campus and a functional top-down F pilot
+
+The separate F floor-viewer presentation below is superseded by the integrated
+Campus camera modes above. Its typed geometry and source-backed route limits remain.
+
+Campus View now uses a neutral background, simple grey building models and
+selectable building/service labels. It no longer downloads or renders the campus
+PDF as a floor. The original campus PDF and legend remain reference links, not
+camera controls or a second student map. The overview fits the buildings rather
+than the old page extent. Street View remains the provider-led parking/arrival view.
+
+Building F is the first deliberately simplified interior: 19 labelled, selectable
+room areas, a main corridor, washrooms and three source-marked entrance positions.
+Rooms use basic polygons in source-plan coordinates rather than hundreds of
+extracted wall segments. The top-down view is the default when opening F; it has
+fit, zoom, drag-to-pan and room/approach framing. Original-floor and 3D source
+previews remain optional comparisons. Other buildings still use their preceding
+source-based interior previews; this milestone does not claim their conversion.
+
+The existing 11 F corridor approaches are reused without adding routing coverage.
+Users explicitly choose one of the two known starting positions **inside** the
+corridor. A blue marker indicates that chosen position, not sensed location.
+Approaches stop alongside the room. Source entrance markers are not new starting
+nodes, confirmed accessible entrances or doorway crossings. Internal door openings
+and stair/lift connections are not established by this F pilot; none are invented.
+
+Level 0 is **Basement**, not an additional above-ground storey. Its schematic
+elevation is below Level 1. Exterior and all-above-ground views omit it; selecting
+Basement displays a separately labelled, raised cutaway because the map renderer
+does not draw below-ground extrusions. Source level identities and asset URLs stay
+unchanged. F remains single-level; E is the building with a supplied basement.
+
+Acceptance covers source-backed identities and corridor continuity, clean-campus
+asset requests, basement isolation, desktop selection/search, keyboard room
+selection and readable phone controls/route framing. No first-person mode,
+indoor positioning, new inter-floor routes or new packages are added.
+
+### Previous visual milestone: in-place campus buildings and floors
+
+The image-floor and full-page camera behavior below is superseded by the clean
+campus above. Source coordinate transforms, selected-only loading and reference
+PDFs remain; F now uses simplified semantic geometry.
 
 Campus View is custom-built around the complete original campus map, including
 its legend and directory. Its initial camera focuses on the campus drawing;

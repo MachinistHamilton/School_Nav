@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildingPlanLevels, type InteriorBuilding } from './interiorPlans'
 import { floorRegistration, registerFloorPoint } from './floorRegistration'
-import { campusBuildingInterior, campusBuildingShells } from './campusBuildingModels'
+import { campusBuildingInterior, campusBuildingShells, floorElevation } from './campusBuildingModels'
 import { campusReference } from '../campusReference'
 import type { BuildingCode } from '../barrieCampus'
 
@@ -29,9 +29,24 @@ describe('In-place campus buildings', () => {
   it('creates lightweight exterior floor bands without inventing floors for missing plans', () => {
     const shells = campusBuildingShells(campusReference)
     expect(shells.features.filter((item) => item.properties.campusId === 'N' && item.properties.kind === 'shell').map((item) => item.properties.level)).toEqual([1, 2, 3])
-    expect(shells.features.filter((item) => item.properties.campusId === 'E' && item.properties.kind === 'shell').map((item) => item.properties.level)).toEqual([0, 1, 2])
+    expect(shells.features.filter((item) => item.properties.campusId === 'E' && item.properties.kind === 'shell').map((item) => item.properties.level)).toEqual([1, 2])
+    expect(shells.features.find((item) => item.properties.campusId === 'E')?.properties.base).toBe(0)
     expect(shells.features.filter((item) => item.properties.campusId === 'B')).toHaveLength(1)
     expect(shells.features.filter((item) => item.properties.campusId.startsWith('parking-'))).toHaveLength(0)
+  })
+
+  it('keeps the basement below Level 1 and exposes it only as an explicit cutaway, not a third above-ground storey', () => {
+    const model: InteriorBuilding = { buildingId: 'E', sourceUrl: '/campus-plans/E.pdf', units: 'PDF points',
+      floors: [0, 1, 2].map((level) => ({ id: `E-${level}`, level, crop: [0, 0, 2000, 4000], imageUrl: `/campus-plans/E-${level}.png`,
+        shapes: [{ color: '#ffffff', rings: [[[700, 2400], [750, 2400], [750, 2450]]] }], walls: [] })) }
+    expect(floorElevation(0)).toBe(-4.2)
+    expect(floorElevation(1)).toBe(0)
+    expect(new Set(campusBuildingInterior(model, 'all').features.map((feature) => feature.properties.level))).toEqual(new Set([1, 2]))
+    const basement = campusBuildingInterior(model, 0)
+    expect(basement.features).toHaveLength(1)
+    expect(basement.features[0].properties.level).toBe(0)
+    expect(basement.features[0].properties.elevation).toBeLessThan(0)
+    expect(basement.features[0].properties.base).toBe(.24)
   })
 
   it('keeps floor elevation and identity when isolating a floor and does not connect disjoint source contours', () => {
@@ -46,5 +61,17 @@ describe('In-place campus buildings', () => {
     expect(isolated.features.map((feature) => feature.properties.base)).toEqual(all.features.filter((feature) => feature.properties.level === 2).map((feature) => feature.properties.base))
     expect(isolated.features.every((feature) => feature.properties.campusId === 'N' && feature.properties.base > 4)).toBe(true)
     expect(() => campusBuildingInterior(model, 7)).toThrow('not supplied')
+  })
+
+  it('uses selectable F room floors and low cutaway walls, not solid room blocks', () => {
+    const model: InteriorBuilding = { buildingId: 'F', sourceUrl: '/campus-plans/F.pdf', units: 'PDF points',
+      floors: [{ id: 'F-1', level: 1, crop: [80, 410, 1070, 570], imageUrl: '/campus-plans/F-1.png', shapes: [], walls: [] }] }
+    const geometry = campusBuildingInterior(model, 1)
+    const rooms = geometry.features.filter((feature) => feature.properties.kind === 'room')
+    const walls = geometry.features.filter((feature) => feature.properties.kind === 'wall')
+    expect(rooms).toHaveLength(19)
+    expect(rooms.every((feature) => feature.properties.roomCode && feature.properties.height - feature.properties.base < .2)).toBe(true)
+    expect(walls.length).toBeGreaterThan(19)
+    expect(walls.every((feature) => feature.properties.roomCode && feature.properties.height - feature.properties.base > 2)).toBe(true)
   })
 })

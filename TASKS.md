@@ -1,6 +1,49 @@
 # Development milestones
 
-## Current priority - In-place low-poly buildings
+## Current priority - Refine the existing 3D Campus experience
+
+- [x] Keep Street View's provider layers, parking and GPS behavior unchanged.
+- [x] Keep Campus buildings and selected-only interiors in one 3D scene; remove
+  competing Simple floor / Original floor entry points from student navigation.
+- [x] Add explicit Top-down, 3D buildings and Follow route camera presets.
+- [x] Render F's room floors and low cutaway walls in place with selectable labels,
+  washrooms and source-marked entrances.
+- [x] Follow a manually chosen marker along the existing reviewed F approaches
+  with Back/Next; retain progress across camera presets and clear unsupported paths.
+- [x] Expose all directory services, including both Tim Hortons buildings, on Campus;
+  distinguish building-only service assignments from actual mapped floor positions.
+- [x] Preserve basement isolation, missing-plan handling, source PDF links and
+  selected-building loading with visible failure/retry.
+- [x] Pass 34 focused tests, three browser journeys, build/type-check, lint and
+  whitespace checks; cover camera snaps, route steps, phone framing, service
+  selection, basements, searched-room reopening and Street/GPS continuity.
+- [ ] Review actual doors, stairs/lifts, current service positions and access before
+  extending guidance beyond source-backed corridor approaches.
+
+## Previous milestone - Clean campus and functional F floor pilot
+
+The separate top-down viewer below was not the intended product direction; its
+student entry point is superseded by camera presets on the existing Campus scene.
+
+- [x] Remove the Campus image floor and its loading/full-page controls; retain
+  original PDFs as references and provider-led Street View for parking/arrival.
+- [x] Fit the neutral campus overview to buildings rather than the old page.
+- [x] Treat Level 0 as Basement, omit it from above-ground storeys and offer a
+  separately labelled basement cutaway without changing source asset identities.
+- [x] Simplify F into 19 source-backed room areas, a corridor, washrooms and
+  source-marked entrances; retain uncertainty about doors and stairs/lifts.
+- [x] Default F's interior to a labelled top-down view with selection, search,
+  fit, zoom, drag-to-pan and framing of the chosen room plus corridor approach.
+- [x] Reuse the existing limited corridor pilot without extending its route claims.
+- [x] Pass 31 focused tests, three browser journeys, build/type-check, lint and
+  whitespace checks; verify basement isolation, no image-floor download,
+  F room/approach selection, readable phone labels and Street/GPS continuity.
+- [ ] Review actual doors, stairs/lifts and access on site before extending guidance.
+
+First-person viewing and semantic conversion of other buildings remain deferred.
+The approved third-person camera is a guided, manually stepped route preview.
+
+## Completed visual milestone - In-place low-poly buildings
 
 - [x] Add translucent grey campus buildings with lightweight floor divisions,
   retaining the original drawing underneath and provider-led Street View.

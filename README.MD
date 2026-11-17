@@ -16,41 +16,52 @@ location entirely. Switch directly between two views on the same map:
 - **Street View / Parking & arrival:** the provider's roads, buildings and nearby
   places, plus campus parking overlays. Browsing shows parking. A selected building
   gets a simple marker and a **View building in Campus View** handoff.
-- **Campus View / Buildings & services:** the original campus drawing with
-  lightweight, semi-transparent grey 3D buildings and floor divisions. No provider
-  basemap layers are displayed. Tap a building to load its interior in place;
-  select **Exterior**, **All floors** or an individual level. Expand its information
-  for services, or **Open source floor viewer** for readable original plans.
+- **Campus View / Buildings & services:**
+  lightweight, semi-transparent grey 3D buildings and floor divisions on a clean
+  neutral background, without an image floor or provider scenery. Tap a building
+  to load its interior in place; select **Exterior**, **All floors** or an individual
+  level. **Top-down**, **3D buildings** and **Follow route** change the camera on
+  this same scene, not to another floor viewer. Services, including both Tim
+  Hortons buildings, are searchable/browsable; selected services explicitly
+  distinguish a building assignment from an unmapped floor or exact position.
   This is the default. Search still finds destinations in either view.
 
-**Original map & legend** opens the complete original PDF as a reference document.
-The complete image is also Campus View's floor; **Full map & legend** fits the
-whole page without cropping it. Provider heights in Street View can include
+**Original map & legend** opens the complete original PDF as a reference document,
+not the Campus background. **Campus overview** frames the buildings. Provider heights in Street View can include
 estimates. Known provider service labels inside
 their mapped buildings (including both Tim Hortons locations) open the same
 destination cards as search. Unmatched places use a provider-labelled card.
 No duplicate popup is opened alongside the destination card.
 
 Selection and location tracking survive switching. Campus View stays within the
-source page; Street View stays unrestricted. GPS is shown only in Street View,
-never on the schematic or an indoor floor. The campus drawing is framed initially;
-the full legend remains available by panning/zooming or **Full map & legend**.
+schematic building area; Street View stays unrestricted. GPS is shown only in Street View,
+never on the schematic or an indoor floor. The original legend remains available
+through its reference PDF link.
 Driving routes are not calculated; verified walking routes and travel times are
 not available. No live AI extraction service is connected.
 
 ## Finding a building from a room code
 
-Search **F114** to try the new indoor pilot. Open its Level 1 floor, select your
-actual starting position inside the corridor near an entrance, then follow the
-highlighted **plan-based corridor approach**. It stops alongside the room; check
-campus signs for the final door. F has 19 indexed rooms and approaches to 11
-destinations. Unsupported rooms explicitly show no reviewed approach.
+Search **F114** and select its result to focus the room on the existing Campus
+map. Choose your actual starting position inside the corridor, then use
+**Follow route** and **Back / Next** to move a preview marker along the highlighted
+**plan-based corridor approach**. Switch to **Top-down** to see the same route
+and room from above, without losing progress. This is manually stepped guidance,
+not live indoor location. It stops alongside the room; check campus signs for
+the final door. F has 19 indexed rooms and approaches to 11 destinations.
+Unsupported rooms explicitly show no reviewed approach.
+
+F has basic selectable room floors, low grey cutaway walls, a white corridor,
+washrooms and source-marked entrances. Internal doors and stair/lift connections
+are not confirmed or invented. The original building PDFs remain reference links;
+there are no competing Simple floor / Original floor navigation modes.
 
 There are 23 floor layouts across A, C, D, E, F, H, J, K, M and N, including E's
-Level 0. Only the selected interior is loaded; changing buildings cancels stale
-requests. B has no supplied floor plan. **Top view**, **3D view** and **Campus
-overview** help inspect the buildings. In the source viewer, toggle a rotatable
-3D cutaway or the original floor and open the complete PDF.
+Basement (source Level 0). Basements are excluded from above-ground building stacks;
+select **Basement** for a separately labelled, raised cutaway. Only the selected interior is loaded; changing buildings cancels stale
+requests. B has no supplied floor plan. **Top-down**, **3D buildings** and **Campus
+overview** help inspect the buildings. Other buildings keep their source-linework
+interiors; complete source PDFs remain available for comparison.
 
 Floors share reviewed schematic anchors and retain their original proportions,
 not independently stretched crops. Alignment, scale and heights are approximate;

@@ -34,6 +34,7 @@ export function useCampusBuilding(id: BuildingCode | null, initialLevel?: number
   const geometry = useMemo(() => model && view !== 'exterior' ? campusBuildingInterior(model, view) : null, [model, view])
   return { geometry, levels, view, error, loading: !!levels && !model && !error,
     setView: (view: BuildingFloorView) => { if (id) setChoice({ id, initialLevel, view }) },
+    resetView: () => setChoice(null),
     retry: () => { setLoaded(null); setAttempt((value) => value + 1) },
   }
 }

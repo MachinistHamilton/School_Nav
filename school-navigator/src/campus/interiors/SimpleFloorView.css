@@ -1,0 +1,28 @@
+.simple-floor { height: 100%; display: flex; flex-direction: column; min-height: 0; background: #edf1ef; }
+.simple-floor-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; }
+.simple-floor-tools button { min-width: 44px; }
+.simple-floor-viewport { flex: 1; min-height: 0; overflow: hidden; }
+.simple-floor-viewport svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.simple-floor-viewport svg:active { cursor: grabbing; }
+.simple-floor-core { fill: #d7ddda; }
+.simple-floor-corridor { fill: #fff; stroke: #c2cec7; stroke-width: 1; }
+.simple-floor-room { cursor: pointer; }
+.simple-floor-room polygon { fill: #d6ddda; stroke: #82948c; stroke-width: 1.5; stroke-linejoin: round; }
+.simple-floor-room.selected polygon { fill: #f0cf75; stroke: #88621d; stroke-width: 3; }
+.simple-floor-room text { font: 600 16px system-ui, sans-serif; fill: #334d42; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.simple-floor-room:focus-visible { outline: none; }
+.simple-floor-room:focus-visible polygon { stroke: #196e55; stroke-width: 5; }
+.simple-floor-landmark { fill: #327c68; }
+.simple-floor-landmark.washroom { fill: #c0cfca; }
+.simple-floor-landmark text { fill: #32594a; font: 600 13px system-ui, sans-serif; text-anchor: middle; }
+.simple-floor-guidance { pointer-events: none; }
+.simple-floor-guidance polyline { fill: none; stroke: #087c62; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.simple-floor-guidance circle { fill: #087c62; stroke: #fff; stroke-width: 2; }
+.simple-floor-guidance .simple-floor-start { fill: #286bac; }
+.simple-floor-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 16px; padding: 8px 12px; font-size: 11px; }
+.simple-floor-key span { display: flex; align-items: center; gap: 5px; }
+.simple-floor-key i { width: 12px; height: 12px; border: 1px solid #82948c; display: inline-block; }
+.simple-floor-key .room-key { background: #d6ddda; }
+.simple-floor-key .corridor-key { background: #fff; }
+.simple-floor-key .entrance-key { background: #327c68; border-radius: 50%; }
+.simple-floor-note { padding: 6px 12px; margin: 0; font-size: 11px; color: #546a5e; background: #f9fbfa; }
