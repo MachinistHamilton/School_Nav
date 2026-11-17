@@ -1,5 +1,130 @@
 # Development milestones
 
+## Current priority - In-place low-poly buildings
+
+- [x] Add translucent grey campus buildings with lightweight floor divisions,
+  retaining the original drawing underneath and provider-led Street View.
+- [x] Register 23 source floors with per-floor landmark pairs, shared building
+  anchors and proportion-preserving transforms; retain differing floor extents.
+- [x] Load only the selected building's interior; abort stale requests, clear old
+  geometry, and expose load/validation failures with retry.
+- [x] Show interiors in place with exterior/all-floor/individual-level controls,
+  top/3D views and a separate source viewer for readable labels.
+- [x] Keep phone controls usable and model framing clear of the destination card;
+  collapse secondary building information rather than covering the scene.
+- [x] Pass 27 focused tests, five browser flows, build/type-check, lint and
+  whitespace checks; cover all floors, selected-only loading, failure/retry,
+  canceled requests, phone framing and Street/GPS continuity.
+- [ ] Verify landmark registrations and actual dimensions against campus evidence.
+
+These are schematic display registrations, not surveyed building models. Source
+silhouettes can differ from the simplified campus outlines. Floor elevations are
+illustrative. New routing is deliberately deferred until the map is satisfactory.
+
+## Completed visual milestone - Custom campus and source-backed interiors
+
+- [x] Give Campus View the complete original map, source-aligned locations and no
+  provider basemap layers; preserve Street View for provider detail and parking.
+- [x] Focus the campus drawing initially and expose Full map & legend without
+  cropping the source. Keep GPS out of schematic and indoor coordinates.
+- [x] Import ten complete building PDFs into 23 floor images and source-linework
+  3D previews, with explicit missing-plan handling for Building B.
+- [x] Add floor selection, original-floor access and an indoor room directory.
+- [x] Index 19 Building F rooms; provide a limited corridor-approach pilot for 11
+  destinations from two manually selected positions inside the entrance areas.
+- [x] Validate all pilot lines against source-image corridor pixels; avoid
+  vestibule outlines and clear routes for unsupported destinations.
+- [x] Pass 23 focused tests, three saved browser flows, build/type-check and lint;
+  exercise all floors, phone layouts, failure/retry and Street/GPS continuity.
+- [ ] Verify actual room use, entrance access and final doors with the campus.
+- [ ] Index remaining rooms without inferring floors from room-code digits.
+- [ ] Establish measured scale, surveyed floor alignment and checked stairs/lifts
+  before claiming architectural accuracy or cross-floor navigation.
+- [ ] Prove classroom finding with unfamiliar students on campus.
+- [ ] Deploy over HTTPS and validate positioning on a physical phone.
+
+This is a source-backed visual preview and limited indoor pilot, not complete
+campus navigation. Wall heights are illustrative. No accessibility or emergency
+route claims are made.
+
+## Earlier student-first explorer milestones (superseded where noted)
+
+- [x] Support room-code building lookup without asserting room existence, floors
+  or routes; keep unknown building letters unresolved.
+- [x] Offer explicit typo suggestions and preserve the selected service/building
+  and unverified room context in shared links.
+- [x] Keep building identifiers visible on phones, enlarge destination actions,
+  and keep the selected destination above the card.
+- [x] Separate provider-led Street View/parking from Campus View/buildings and
+  services, with a direct two-view switch and contextual directories/cards.
+- [x] Previously retain provider buildings in both views; now Street-only, with
+  Campus View using the original source drawing instead.
+- [x] Exclude the full parking inventory from Campus View, retaining a selected
+  lot during handoff; suppress duplicate provider lot labels inside mapped lots.
+- [x] Resolve matching provider service points to the same card as search and use
+  a single provider-labelled card for unmatched points.
+- [x] Previously retire the image floor; superseded by its restoration exclusively
+  in custom Campus View, still preserving the full PDF and legend.
+- [x] Make the existing local map builder discoverable through About > Open map builder.
+- [ ] Obtain a campus-checked room list and entrance instructions for one building;
+  a full architectural floor plan is not required.
+- [ ] Prove a complete classroom-finding journey with unfamiliar students before
+  claiming real classroom navigation.
+- [x] Add a phone-first geographic map using MapLibre/OpenFreeMap with attributed
+  OpenStreetMap building and parking polygons.
+- [x] Consolidate the explorer into one map with Street View for driving/arrival
+  and Campus View for walking; retain the same camera, selection and location
+  watch when switching, and expose the original PDF as a reference link.
+- [x] Previously restore a full-page source-image floor with aligned geometry.
+  Superseded by the task-specific views above; the complete PDF is still available.
+- [x] Limit Campus View to its campus extent while leaving Street View unrestricted.
+- [x] Retain native provider building heights/bases and expose named campus POIs
+  at useful zoom levels, including tappable Tim Hortons locations.
+- [x] Add opt-in outdoor location, follow/recenter/stop, accuracy area and explicit
+  weak, stale, denied and unavailable-location handling; validate simulated readings.
+- [ ] Provide an HTTPS deployment and test positioning on a physical phone at campus.
+- [ ] Geographically register and verify entrances before enabling route guidance.
+- [x] Preserve source information without claiming schematic coordinates are GPS positions.
+- [x] Replace the default admin-oriented entry with a new student-facing experience.
+- [x] Interpret the supplied PDF into 11 individually selectable building sections.
+- [x] Transcribe 31 source-listed campus services with correct building assignments.
+- [x] Add search, category filters, multiple-location selection and saved places.
+- [x] Generate a responsive 3D campus; retain camera controls in the unified map.
+- [x] Expose source provenance and explicitly distinguish approximate geometry.
+- [x] Trace residence and child-care footprints; add 14 parking areas and four
+  source-marked campus entrances with search and links; geographic focus is
+  available for registered features, while unregistered entrances link to the original PDF.
+- [ ] Integrate a real vision-model service for repeatable source interpretation.
+- [ ] Verify campus entrances and pedestrian links before offering real routes.
+- [ ] Validate current building/service information with the campus.
+
+This replaces manual authoring as the main product direction. The software
+currently finds buildings and services; it is not yet real-campus turn-by-turn
+navigation. The existing builder remains a supporting workspace.
+
+## Previous milestone - Manual map builder proof of concept
+
+Automatic extraction is paused. Prove admin authoring, persistence and user
+navigation on a small map before adding scope.
+
+- [x] Create a blank single-floor map without an uploaded plan.
+- [x] Draw snapped rectangular rooms/corridors and place doors/entrances.
+- [x] Name/select/delete features and undo/redo edits.
+- [x] Explicitly connect route points; reject wall crossings and unmapped gaps.
+- [x] Save, reopen and update maps using existing validated IndexedDB storage.
+- [x] Separate unsaved admin edits from the saved user navigation view.
+- [x] Search destinations, select a start, display a 2D route and text directions.
+- [x] Show no-route states for disconnected destinations without invented paths.
+- [x] Browser-test a five-room build/save/reload/navigate/edit/disconnect loop.
+- [ ] Validate a manually authored map against one actual building with an administrator.
+
+Deliberate limits: 40 x 28 m canvas, one building/floor, rectangles, local saving,
+no authentication, no live positioning, no accessible-route or emergency guarantees.
+Moving/resizing areas currently means delete and redraw; drag handles are not
+part of this proof of concept.
+
+## Historical milestones (legacy viewer/upload pipeline)
+
 ## Milestone 1 — Fictional 3D school viewer (complete)
 
 - [x] Establish school/building/floor/room geometry data types.
@@ -50,12 +175,27 @@
 - [x] Keep detection behind `FloorPlanDetector` so a later AI implementation can replace the local detector.
 - [x] Leave doors, stairs, entrances, corridors, and symbols for manual annotation.
 
-## Milestone 3C — Publish a reviewed plan (not started)
+## Milestone 3C — Publish a reviewed plan (complete)
 
-- [ ] Convert an approved draft into the versioned school-map format and a low-poly 3D model.
-- [ ] Validate the published map with the Milestone 2A rules before saving it.
+- [x] Convert accepted annotations into the versioned school-map format without using unaccepted suggestions.
+- [x] Preview the generated building in the existing low-poly viewer, then validate and save it only after confirmation.
+- [x] Keep the editor draft separate from the published map and require confirmation before replacing that map.
+- [x] Leave room-to-room navigation unconfigured. Stair links are included only when the draft already pairs them.
 
-## Milestone 4 — Student wayfinding (not started)
+## Milestone 4 — Original multi-floor student wayfinding (deferred)
 
-- [ ] Add route generation after a student selects a destination.
+- [ ] Add general multi-floor route generation after a student selects a destination.
+  Single-floor manually connected routing is covered by the current proof of concept above.
 - [ ] Evaluate indoor positioning only after map and route quality are proven.
+
+## Real campus overview experiment (working proof of concept, partial recognition)
+
+- [x] Keep campus footprint detection separate from interior Plans and published metre maps.
+- [x] Segment blue fill, extract/simplify outer contours in a bounded local worker.
+- [x] Compare source, editable outlines and approved illustrative 3D extrusions.
+- [x] Support manual labels, polygon drawing, vertex corrections and explicit approval.
+- [x] Export experimental image-relative geometry and optionally record measured calibration.
+- [x] Evaluate the actual Barrie PDF, including merged sections and false detections.
+- [x] Verify tests, Oxlint and production build.
+- [ ] Separate and correctly identify all 11 Barrie lettered sections; current detection separates only D and F independently.
+- [ ] Evaluate additional real campus overview maps before claiming general detection reliability.

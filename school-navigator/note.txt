@@ -1,0 +1,5 @@
+## Do not delete this note
+
+To Start App in VSCode
+in the school_Nav folder
+npm --prefix "C:\school\School_Nav\school-navigator" run dev -- --host 127.0.0.1 --port 5188 --strictPort

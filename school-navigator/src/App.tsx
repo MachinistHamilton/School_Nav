@@ -7,16 +7,24 @@ import { useSchoolLibrary } from './state/useSchoolLibrary'
 import './App.css'
 
 const FloorPlanEditor = lazy(() => import('./editor/FloorPlanEditor').then((module) => ({ default: module.FloorPlanEditor })))
+const CampusWorkspace = lazy(() => import('./campus/CampusWorkspace').then((module) => ({ default: module.CampusWorkspace })))
 
 function App() {
   const library = useSchoolLibrary()
   const [mapsOpen, setMapsOpen] = useState(false)
+  const [campusOpen, setCampusOpen] = useState(false)
     const [plansOpen, setPlansOpen] = useState(false)
+
+  if (campusOpen) {
+    return <Suspense fallback={<p role="status">Loading campus experiment...</p>}>
+      <CampusWorkspace onClose={() => setCampusOpen(false)} />
+    </Suspense>
+  }
 
     if (plansOpen) {
       return (
         <Suspense fallback={<p className="library-status" role="status">Loading floor-plan editor…</p>}>
-          <FloorPlanEditor onClose={() => setPlansOpen(false)} />
+          <FloorPlanEditor onClose={() => setPlansOpen(false)} onPublished={() => library.retry()} />
         </Suspense>
       )
     }
@@ -24,12 +32,12 @@ function App() {
   return (
     <div className="app-shell">
       {library.status === 'loading' && (
-          <LibraryFrame statusText="Loading saved maps" onManageMaps={() => setMapsOpen(true)} onOpenPlans={() => setPlansOpen(true)} mapsDisabled>
+          <LibraryFrame statusText="Loading saved maps" onManageMaps={() => setMapsOpen(true)} onOpenPlans={() => setPlansOpen(true)} onOpenCampus={() => setCampusOpen(true)} mapsDisabled>
           <p className="library-status" role="status">Loading saved maps…</p>
         </LibraryFrame>
       )}
       {library.status === 'empty' && (
-        <LibraryFrame statusText="No saved school" onManageMaps={() => setMapsOpen(true)} onOpenPlans={() => setPlansOpen(true)}>
+        <LibraryFrame statusText="No saved school" onManageMaps={() => setMapsOpen(true)} onOpenPlans={() => setPlansOpen(true)} onOpenCampus={() => setCampusOpen(true)}>
           <section className="library-status">
             <h2>No saved school</h2>
             <p>Import a school map JSON file. Deleted maps, including the demo, are not recreated automatically.</p>
@@ -46,6 +54,7 @@ function App() {
           onRetry={library.retry}
           onManageMaps={() => setMapsOpen(true)}
                     onOpenPlans={() => setPlansOpen(true)}
+          onOpenCampus={() => setCampusOpen(true)}
         />
       )}
       {mapsOpen && <MapLibraryDialog library={library} onClose={() => setMapsOpen(false)} />}
@@ -57,18 +66,20 @@ function LibraryFrame({
   statusText,
   onManageMaps,
   onOpenPlans,
+  onOpenCampus,
   mapsDisabled = false,
   children,
 }: {
   statusText: string
   onManageMaps: () => void
   onOpenPlans: () => void
+  onOpenCampus: () => void
   mapsDisabled?: boolean
   children: ReactNode
 }) {
   return (
     <>
-      <Topbar statusText={statusText} onManageMaps={onManageMaps} onOpenPlans={onOpenPlans} mapsDisabled={mapsDisabled} showDirectory={false} />
+      <Topbar statusText={statusText} onManageMaps={onManageMaps} onOpenPlans={onOpenPlans} onOpenCampus={onOpenCampus} mapsDisabled={mapsDisabled} showDirectory={false} />
       <div className="dashboard">{children}</div>
     </>
   )
@@ -80,12 +91,14 @@ function SchoolDashboard({
   onRetry,
   onManageMaps,
     onOpenPlans,
+  onOpenCampus,
 }: {
   school: School
   storageMessage: string | null
   onRetry: () => void
   onManageMaps: () => void
     onOpenPlans: () => void
+  onOpenCampus: () => void
 }) {
   const opening = initialViewerSelection(school)
   const [buildingId, setBuildingId] = useState(opening?.buildingId ?? '')
@@ -111,7 +124,7 @@ function SchoolDashboard({
 
   if (!building) {
     return (
-      <LibraryFrame statusText="Map unavailable" onManageMaps={onManageMaps} onOpenPlans={onOpenPlans}>
+      <LibraryFrame statusText="Map unavailable" onManageMaps={onManageMaps} onOpenPlans={onOpenPlans} onOpenCampus={onOpenCampus}>
         <section className="library-status">
           <h2>This map has no buildings</h2>
           <p>Choose another saved school or import a valid map.</p>
@@ -151,6 +164,7 @@ function SchoolDashboard({
         statusText="Interactive campus map"
         onManageMaps={onManageMaps}
               onOpenPlans={onOpenPlans}
+        onOpenCampus={onOpenCampus}
         showDirectory
         onOpenDirectory={() => setMobileDirectoryOpen(true)}
       />
@@ -378,6 +392,7 @@ function Topbar({
   statusText,
   onManageMaps,
   onOpenPlans,
+  onOpenCampus,
   mapsDisabled = false,
   showDirectory,
   onOpenDirectory,
@@ -385,6 +400,7 @@ function Topbar({
   statusText: string
   onManageMaps: () => void
   onOpenPlans: () => void
+  onOpenCampus: () => void
   mapsDisabled?: boolean
   showDirectory: boolean
   onOpenDirectory?: () => void
@@ -404,6 +420,7 @@ function Topbar({
                 <span>{statusText}</span>
               </div>
         <button className="maps-button" type="button" onClick={onOpenPlans}>Plans</button>
+        <button className="maps-button" type="button" onClick={onOpenCampus}>Campus experiment</button>
         <button className="maps-button" type="button" onClick={onManageMaps} disabled={mapsDisabled}>Maps</button>
         {showDirectory && (
           <button

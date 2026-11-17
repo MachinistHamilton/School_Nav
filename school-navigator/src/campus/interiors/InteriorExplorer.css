@@ -1,0 +1,51 @@
+.interior-explorer { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; color: #1f3c34; background: #f5f8f5; font: 14px/1.5 "Inter", system-ui, sans-serif; }
+.interior-explorer[open] { display: flex; flex-direction: column; }
+.interior-explorer::backdrop { background: #143b30bb; }
+.interior-explorer button, .interior-explorer select, .interior-explorer input { font: inherit; color: inherit; }
+.interior-explorer button, .interior-explorer a { min-height: 44px; border: 1px solid #d5dfd8; border-radius: 9px; padding: 9px 13px; background: #fff; cursor: pointer; }
+.interior-explorer button[aria-pressed="true"] { color: #fff; background: #205e4f; border-color: #205e4f; }
+.interior-explorer :focus-visible { outline: 3px solid #c98a20; outline-offset: 3px; }
+.interior-header { display: flex; align-items: center; gap: 22px; padding: 16px 22px; background: #fff; border-bottom: 1px solid #dae2dc; }
+.interior-header div { flex: 1; }
+.interior-header h1 { font-size: 22px; margin: 0; }
+.interior-header h1 span { font-size: 14px; font-weight: 400; margin-left: 12px; }
+.interior-header a { display: inline-flex; align-items: center; text-decoration: none; color: inherit; }
+.interior-provenance { margin: 0; padding: 10px 22px; background: #fff6dd; color: #675329; font-size: 12px; }
+.interior-layout { display: grid; grid-template-columns: 310px minmax(0, 1fr); flex: 1; min-height: 0; }
+.interior-directory { padding: 20px; overflow-y: auto; border-right: 1px solid #d6dfd9; background: #fff; }
+.interior-directory h2 { font-size: 19px; margin: 18px 0 10px; }
+.interior-floors { display: flex; gap: 7px; flex-wrap: wrap; }
+.interior-search { display: grid; gap: 6px; font-weight: 600; }
+.interior-search input, .interior-destination select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px; border: 1px solid #cad6ce; border-radius: 8px; font-size: 16px; background: #fff; }
+.interior-rooms { max-height: 28vh; overflow-y: auto; display: grid; gap: 6px; margin: 12px 0; }
+.interior-rooms button { text-align: left; display: flex; gap: 12px; align-items: center; }
+.interior-rooms button span { font-size: 12px; }
+.interior-destination { border-top: 1px solid #d6dfd9; padding-top: 4px; }
+.interior-destination h2 small { display: block; font-size: 14px; font-weight: 400; }
+.interior-destination p { font-size: 12px; color: #5d6f63; }
+.interior-destination ol { padding-left: 20px; }
+.interior-destination li { margin: 10px 0; }
+.interior-route-label { display: block; color: #12694d; margin-top: 16px; }
+.interior-stage { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+.interior-view-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
+.interior-view-controls span { margin-left: auto; font-weight: 600; }
+.interior-scene { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.interior-stage footer { padding: 9px 16px; font-size: 12px; background: #fff; }
+.interior-original { width: 100%; height: 100%; overflow: auto; }
+.interior-original svg { width: 100%; height: 100%; min-height: 250px; }
+.interior-room-hit { cursor: pointer; }
+.interior-room-hit:focus-visible { stroke: #205e4f; stroke-width: 5px; }
+.interior-error { margin: auto; padding: 24px; text-align: center; }
+@media (max-width: 679px) {
+  .interior-header { padding: 10px; gap: 10px; flex-wrap: wrap; }
+  .interior-header div { min-width: 150px; }
+  .interior-header h1 { font-size: 19px; }
+  .interior-header h1 span { display: none; }
+  .interior-header a { margin-left: auto; min-height: 36px; padding: 5px 10px; font-size: 12px; }
+  .interior-provenance { padding: 8px 12px; }
+  .interior-layout { display: flex; flex-direction: column; overflow-y: auto; }
+  .interior-stage { order: -1; flex: 0 0 52vh; min-height: 360px; }
+  .interior-directory { overflow: visible; padding: 14px; border: 0; flex-shrink: 0; }
+  .interior-view-controls { padding: 8px; }
+  .interior-rooms { max-height: 180px; }
+}

@@ -1,5 +1,241 @@
 # Architecture decisions
 
+## Keep lightweight buildings and registered floors on the existing campus map
+
+Use MapLibre fill extrusions for translucent grey exterior storeys, floor bands
+and selected source-plan surfaces/walls. Do not mount another synchronized campus
+renderer. The source raster remains below the models; provider layers remain
+exclusive to Street View. Exterior storey counts come only from supplied plan
+metadata, not a room-code digit or an approximate provider height.
+
+Store explicit per-floor source landmark pairs and shared schematic building
+anchors separately from imported geometry. A uniform similarity transform rotates,
+scales and translates each floor without reflection or aspect-ratio distortion.
+Different floor extents remain different. Review renders informed these display
+anchors; they are not measured site registrations. Simplified campus footprints
+can omit real wings, notably K. Do not clip away source rooms or warp their layouts
+to conceal those differences. Elevation spacing remains illustrative.
+
+The dashboard loading hook fetches only the selected academic building JSON,
+validates identity/geometry, aborts stale requests and surfaces retryable errors.
+The map accepts generated geometry and floor-view state through props. Floor
+switching does not refetch the model. Exterior-only selection removes interior
+geometry; Street View removes it and makes no interior requests. B has no plan.
+
+Prioritize the scene: keep floor controls visible, collapse secondary information,
+hide the selected building's duplicate map label while its interior is shown,
+and frame the model above the phone card. Retain the source viewer for readable
+labels and the existing F corridor pilot. No new routing, room inventory,
+calibration editor, measured heights or accessibility claims are added.
+
+## Custom source Campus View; provider-led Street View
+
+This supersedes the earlier geographic Campus layer preset and image-floor
+retirement below. Reuse one MapLibre instance, but switch coordinate frames by
+destination identity: geographic in Street, synthetic full-page source coordinates
+in Campus. Hide every provider layer in Campus, not merely its background colour.
+Retain the complete raster and legend; initial camera framing may focus the map
+drawing, while Full map & legend fits the whole page.
+
+Do not warp provider POIs or GPS onto a schematic. Keep known campus services tied
+to their building records. Geographic-only selections and location following
+hand off to Street. Keep the location watch alive across views without displaying
+it in Campus or indoors. The initial provider style still requires internet.
+
+## Treat floor-plan previews as evidence, not architectural certification
+
+Store imported PDFs, floor rasters and source-coordinate geometry separately from
+metre-based school maps. Reviewed floor crops and PDF path transforms reproduce
+source linework; heuristics distinguish linework from lettering but do not approve
+walls, doors or walkable areas. Illustrative cutaway heights and schematic floor
+registrations must not be marketed as complete surveyed buildings.
+
+Only transcribed room records resolve to a floor. C108 appearing on multiple
+levels demonstrates why room-code digits cannot identify the floor reliably.
+F has 19 indexed rooms and 11 corridor approaches. Starts are manually selected
+positions inside the main corridor near the source entrances, not outdoor GPS
+fixes or assumed door crossings. Approaches stop alongside destinations. Tests
+check corridor segment coverage and sample the source raster to reject lines
+through shaded rooms or entrance outlines.
+
+Keep missing-plan, unindexed-room, unavailable-route and load/retry states visible.
+The interior modal owns its floor/room/start state and consumes typed data; it
+does not publish builder maps or create inter-floor connections. Require field
+checks, measured scale, door/stair review and floor alignment for full navigation.
+
+## Resolve room codes to buildings without claiming room data
+
+Room-code-shaped queries can suggest a known building letter, but never establish
+that a room exists or infer a floor from its digits. Explicit room searches reset
+service-category/saved filters to the campus-wide building lookup. Unknown letters
+remain unresolved. Typo suggestions name existing directory entries and require a
+tap; they do not silently replace a query or manufacture destinations.
+
+Shareable links retain service identity and the chosen building for multi-location
+services. Room-search links retain their warning. Conflicting link parameters
+cannot label a service or room as belonging to the wrong building; legacy building
+and landmark links remain supported.
+
+Mobile cards must retain building identity and keep the selected marker above the
+card. A direct view switch preserves the one-map design.
+The complete image and legend are preserved. The existing local schematic builder
+remains accessible, but expanding it or creating a second authoring engine is not
+part of this usability milestone. Verified classroom guidance still requires
+campus-checked room/entrance information, which may come from a walkthrough rather
+than a floor-plan upload.
+
+## Previous decision: geographic driving and walking layer presets
+
+Street View means driving and arrival, not panoramic street photography.
+Campus View means walking around campus. They are mutually exclusive travel
+presets on one MapLibre instance, not independent engines to synchronize.
+Street View leaves the provider's building geometry, height/base expressions and
+building filters intact, with a default overhead camera. Only campus parking and
+the selected destination get custom markers. Campus View retains that geometry
+with a near-overhead 12-degree camera, coloured section outlines and named building
+markers. Its default directory is building-first and its card shows services.
+It excludes all unselected custom parking features. A selected campus feature
+remains visible in either mode. Search remains campus-wide.
+
+Changing the preset does not remount the map or restart GPS. Campus View constrains
+the camera center and minimum zoom, with a visual mask outside the campus extent;
+Street View removes these constraints. An outside position is not relocated to
+the edge: the UI offers Street View for following it.
+Campus View is the default; Street View initially browses parking, while search
+still covers the full directory. Original source access is a full-page PDF link,
+not another selectable floor. No driving route is calculated
+and no verified campus walking route is implied.
+
+## Previous decision: retain the schematic only as a reference (superseded)
+
+The student explorer now has only geographic Street/Campus views. The earlier
+synthetic image frame and source-aligned renderer remain retained code, not mounted
+layers. Original map links preserve the entire PDF and legend. Source-only road
+entrances direct the user to that document with an unverified-geography warning.
+There is no GPS-to-schematic transition or new raster load in the main map.
+
+## Preserve useful provider detail
+
+The live floor does not replace provider buildings with uniform 9-metre blocks.
+Do not clip native building features using whole-feature containment: low-zoom
+tiles merge buildings into multi-polygons, so this can remove campus buildings
+when an unrelated polygon crosses the extent. Preserve native geometry, height
+expressions and filters, and use the display mask outside the campus.
+
+A named campus-POI layer uses existing vector data with campus bounds and earlier
+visibility. Repeated building POIs yield to campus identities; building markers
+never disappear merely because they cover a cafe label. Parking POI suppression
+is limited to point features inside known lot polygons, never entire building
+geometries. MapLibre's installed style-spec filter converter preserves original
+provider expressions when composing that filter.
+
+Matching service names (including explicit aliases) within one mapped, assigned
+building resolve to the existing service/building identity. Ambiguous or unrelated
+POIs remain provider-labelled, not guessed campus services. All selections use the
+same destination-card area; separate map popups are removed. No current opening
+hours, entrances, route or parking availability are inferred.
+
+## Use geographic data for phone positioning, not schematic coordinates
+
+The default MapLibre/OpenFreeMap view consumes a checked-in, ODbL-attributed
+OpenStreetMap extract in `barrieGeography.json`. Original OSM way IDs and
+coordinates remain attached to each feature. The data is not surveyed or
+field-verified; existing campus names/services and OSM names may differ.
+Both A building parts share the campus identity. No geographic transformation
+of the schematic PDF is used.
+Unregistered source entrances are explicitly excluded from geographic positions.
+
+Device location is opt-in, memory-only and owned by the geographic view.
+Accuracy uses metres on the globe, not a fixed pixel radius. Stale fixes are
+removed, watches are stopped on unmount, and device failures are surfaced.
+Panning ends camera-follow without ending the watch. A selected destination
+does not imply a verified route, ETA or arrival detection.
+
+MapLibre is the additional renderer dependency; hosted OpenFreeMap tiles need
+internet access but no API key. Basemap failure exposes retry and source-PDF
+access. No offline tile downloads, cloud storage, live AI calls or deployment
+are added in this milestone. Physical phone location requires HTTPS.
+
+## Put the student campus experience ahead of authoring
+
+The default app is a new Barrie campus explorer, independent of the old
+dashboard. The user should not need to author a map to see a useful campus.
+The supplied PDF provides building names and service-to-building associations.
+Source-guided polygons are converted into 3D extrusions with illustrative
+heights; they do not imply room-level geometry or surveyed boundaries.
+
+In the earlier source renderer, the complete PDF raster is the 3D ground plane, using the same crop-origin and
+scale transform as the building polygons. An unlit texture preserves source
+colours; fabricated road/landscape shapes no longer replace source context.
+The 2D view and 3D floor share a cached PDF render. Textures are disposed and
+object URLs revoked when their view is unmounted. Loading failures are visible.
+
+Source-marked campus landmarks have identities separate from lettered academic
+buildings and service assignments. Parking and road-entry markers do not
+create routing edges. The explorer supplies geographic footprints and place
+data through props to one renderer. Travel presets retain the same coordinates
+and selection identity, including deep links to landmarks.
+
+This development-time source interpretation is not marketed as automatic
+extraction. A repeatable AI generation service still needs a real model
+integration and a review/validation path. Do not disguise heuristic or
+procedural generation as AI.
+
+Search, saved places and building selection work against the source-derived
+directory. Multiple-location services retain all source-listed buildings.
+Routes are not guessed from proximity or contextual road drawings. Until
+entrances and walkable links are verified, the real-campus UI reports that
+directions are unavailable. Source age and current service accuracy are unknown.
+
+The old editor and single-floor navigation proof remain available only as a
+supporting workspace. Main-tree DOM labels projected with the scene camera
+avoid nested React root lifecycle errors during 3D/2D switching.
+
+## Pivot to manual authoring before expanding extraction
+
+The primary product is now an admin map builder plus a user navigator. Arbitrary
+image/PDF interpretation is not required to build a useful map. Extraction and
+campus experiments remain available as legacy tools without further expansion.
+This replaces the earlier decision that the editor would only be a correction
+layer for detected geometry.
+
+The proof of concept is one building, one floor and a fixed 40 x 28 metre canvas.
+Rooms and corridors are rectangles with 0.5 metre snapping. Room outlines
+generate walls; doors must attach to a room/corridor edge and create the
+room-to-door link. Admins place corridor points and explicitly connect them.
+No links are inferred from overlapping corridors, nearby points or crossing
+lines. Editing area shape is delete/redraw; undo/redo is session-local.
+
+Preserve the version-1 school-map schema and IndexedDB repository. Manual maps
+are ordinary School documents; no image calibration, synthetic upload or new
+map format is needed. Generated room wall IDs are scoped to their owning room
+so deleting one room preserves its neighbor's shared-edge walls.
+
+Draft edits live in workspace state until Save map. Saving explicitly updates
+the map visible in user mode; this is local persistence, not remote publishing
+or certification of route correctness. Replacing saved maps and discarding
+unsaved work require confirmation. Existing JSON import/export is the backup
+and manual transfer mechanism. Admin/user modes are not an authentication boundary.
+
+## Validate route geometry as well as graph relationships
+
+Single-floor navigation uses distance-weighted shortest paths over explicit
+edges. A room connects only through its own door. Other connections stay in
+corridors. Whole segment intervals must be covered by the mapped area, and
+wall intersections require actual door openings. The route finder rechecks
+each edge so stale or imported invalid geometry cannot become a shortcut.
+Disconnected destinations get a no-route message, not a straight-line fallback.
+Collinear points in one corridor collapse into a single written instruction.
+
+This proves schematic software behavior only. Dimensions and real-world
+connectivity still require administrator verification. No indoor positioning,
+step-free route claim, emergency guidance, or multi-floor routing is introduced.
+
+## Retained decisions for the legacy pipeline
+
+The following decisions continue to describe the preserved 3D/upload tools,
+except where explicitly superseded by the manual-builder pivot above.
+
 ## Use structured school data instead of embedding the layout in the renderer
 
 Rooms, walls, doors, stairs, and entrances are data objects with stable IDs.
@@ -71,6 +307,66 @@ through the existing wall and room helpers, skips near-duplicate walls and
 heavily overlapping rooms, and leaves manual annotations in place. Confidence
 and detector warnings are not fields on `school-navigator-map`. A later AI
 detector can implement `FloorPlanDetector` and return the same pixel proposals.
+
+## Publish accepted annotations, not a new map format
+
+`convertDraftToSchoolMap` is the only draft-to-map step. It reads accepted
+walls, rooms, doors, entrances, stairs, and corridors already stored in plan
+metres. Image pixels, DPI, and unaccepted suggestions are not inputs. The
+published document stays `school-navigator-map` version 1. Its id is
+`school-from-${draft.id}`, so republishing targets the same record and must
+confirm overwrite. Willow Creek is not replaced by that id. Source reference
+text lives in `school.description`; draft-only fields are not added to the
+schema.
+
+The building footprint is centered on the editor origin and sized to the
+farthest included point, because the existing validator requires geometry
+inside a centered floor. Elevation is required and is never guessed. Floors
+without annotations are omitted. Doors without their wall, entrances without
+their door, and stairs that are not already reciprocal are omitted with a
+warning rather than invented.
+
+Door openings in the viewer are gaps only where a door lies on that wall.
+Navigation stays empty unless a valid stair pair exists. Those pairs get one
+stair node each and one stair edge, which the validator requires. That is not
+a route, and the description says the map is not wayfinding-ready. Preview
+does not save. A later edit of the draft does not overwrite the published map.
+
+## Separate colourful campus overviews from interior architectural plans
+
+Campus overview fills describe building footprints, not interior walls, rooms
+or navigable connections. The experimental `CampusFootprintDetector` is
+separate from `FloorPlanDetector`. It shares local PDF/raster decoding and image
+point types, but never invokes the interior publishing converter or writes the
+Maps/draft stores. The existing metre-based school map schema is unchanged.
+
+Start with blue colour segmentation, four-neighbor components, grid-edge
+contours and simplified polygons. A one-pixel erosion reduces thin connectors;
+its slight contour inset is disclosed. The longest processing side is capped
+at 1024 in a cancellable worker. Blue fills are suggestions, not verified
+buildings. White lettering is an internal hole, never a wall. Only the outer
+contour is retained, so courtyards and touching section boundaries require
+manual review rather than invented geometry. No OCR is claimed.
+
+Campus experiment JSON stores source-image polygons and explicit approval
+flags separately from validated published maps. The preview normalizes image
+coordinates for display only: X follows image-right, Z follows image-down,
+centered on the full image. Extrusion shape Y is negated before rotating -90
+degrees around X, keeping scene Z aligned with the source without mirroring.
+Height is always 2 illustrative display units, not metres or surveyed height.
+Labels use browser-local canvas textures, with no remote font fetch.
+
+Calibration is optional and recorded only after two reference points and a
+measured distance are provided. `calibratedFootprint` reuses `pixelToPlan` for a
+future metre-based conversion; image-up is not assumed to be verified north.
+There is no direct campus-to-school publishing path while the school format
+does not represent these arbitrary campus polygons accurately.
+
+Barrie produced five candidates in the documented region: two individual
+lettered sections (D, F), one merged nine-section complex, a residence, and a
+false branding rectangle. Preserve this failure evidence. Recognizable broad
+placement is not reliable eleven-section recognition; improve that real-input
+result before advancing feature scope.
 
 ## Isolate the selected floor in the viewer
 

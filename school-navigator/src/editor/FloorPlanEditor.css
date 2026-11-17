@@ -232,6 +232,11 @@
   font-size: 12px;
 }
 
+.plan-preview-stage {
+  min-height: 480px;
+  margin: 12px;
+}
+
 .plan-readout,
 .plan-empty {
   position: absolute;

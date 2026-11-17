@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls, OrthographicCamera } from '@react-three/drei'
 import { mapPointToScene, planLengthToMetres } from '../map/coordinates'
 import type { Building, CoordinateSystem, Floor, Point2, Room, School, Wall } from '../types/school'
+import { solidWallIntervals } from './wallOpenings'
 
 interface SchoolViewerProps {
   school: School
@@ -30,9 +31,8 @@ interface WallSegment {
 
 function wallSegments(
   wall: Wall,
-  doorWidth: number,
+  floor: Floor,
   coordinateSystem: CoordinateSystem,
-  floorElevation: number,
 ): WallSegment[] {
   const scale = coordinateSystem.scale
   const dx = (wall.end[0] - wall.start[0]) * scale
@@ -40,36 +40,25 @@ function wallSegments(
   const length = Math.hypot(dx, dz)
   if (length === 0) return []
   const angle = Math.atan2(-dz, dx)
-  const scaledDoor = doorWidth * scale
-  const gapCenter = length / 2
-  const gapStart = Math.max(0, gapCenter - scaledDoor / 2)
-  const gapEnd = Math.min(length, gapCenter + scaledDoor / 2)
-  const segments = scaledDoor > 0
-    ? [[0, gapStart], [gapEnd, length]]
-    : [[0, length]]
-
-  return segments
-    .filter(([start, end]) => end - start > 0.02)
-    .map(([start, end], index) => {
-      const midpoint = (start + end) / 2
-      const fraction = midpoint / length
-      const planPoint: Point2 = [
-        wall.start[0] + (wall.end[0] - wall.start[0]) * fraction,
-        wall.start[1] + (wall.end[1] - wall.start[1]) * fraction,
-      ]
-      return {
-        id: `${wall.id}-${index}`,
-        position: mapPointToScene(
-          planPoint,
-          coordinateSystem,
-          floorElevation,
-          floorElevation,
-          planLengthToMetres(wall.height, coordinateSystem) / 2,
-        ),
-        length: end - start,
-        angle,
-      }
-    })
+  return solidWallIntervals(wall, floor.doors, scale).map(([start, end], index) => {
+    const fraction = ((start + end) / 2) / length
+    const planPoint: Point2 = [
+      wall.start[0] + (wall.end[0] - wall.start[0]) * fraction,
+      wall.start[1] + (wall.end[1] - wall.start[1]) * fraction,
+    ]
+    return {
+      id: `${wall.id}-${index}`,
+      position: mapPointToScene(
+        planPoint,
+        coordinateSystem,
+        floor.elevation,
+        floor.elevation,
+        planLengthToMetres(wall.height, coordinateSystem) / 2,
+      ),
+      length: end - start,
+      angle,
+    }
+  })
 }
 
 function WallMesh({
@@ -81,10 +70,9 @@ function WallMesh({
   floor: Floor
   coordinateSystem: CoordinateSystem
 }) {
-  const door = floor.doors.find((entry) => entry.wallId === wall.id)
   const segments = useMemo(
-    () => wallSegments(wall, door?.width ?? 0, coordinateSystem, floor.elevation),
-    [coordinateSystem, door?.width, floor.elevation, wall],
+      () => wallSegments(wall, floor, coordinateSystem),
+      [coordinateSystem, floor, wall],
   )
   const color = wall.kind === 'exterior' ? '#d9e1e9' : '#c9d3dc'
   const opacity = wall.kind === 'exterior' ? 0.33 : 0.84

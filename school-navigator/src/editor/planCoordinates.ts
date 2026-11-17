@@ -24,8 +24,9 @@ import type { Point2 } from '../types/school'
  *   north = -ux sin θ + uy cos θ
  *   plan  = [east, north] * metresPerPixel
  *
- * Later publishing can pass those plan points through `mapPointToScene`.
- * With scale 1, scene X/Z match these metres. This editor does not publish.
+ * Publishing copies these plan metres into a school map and does not apply the
+  * image transform again. With scale 1, `mapPointToScene` keeps scene X/Z equal
+  * to these metres. Image pixels and DPI are never a measurement.
  */
 export interface ImagePoint {
   x: number

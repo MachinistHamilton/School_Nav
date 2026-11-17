@@ -53,6 +53,7 @@ export interface SchoolLibraryController {
   confirmOverwrite: () => Promise<void>
   cancelOverwrite: () => void
   exportMap: (id: string) => Promise<{ filename: string; contents: string } | null>
+  saveSchool: (school: School, overwrite: boolean) => Promise<boolean>
   retry: () => void
 }
 
@@ -227,6 +228,33 @@ export function useSchoolLibrary(library?: MapLibrary): SchoolLibraryController 
     setPendingDocument(null)
   }, [])
 
+  const saveSchool = useCallback(async (next: School, overwrite: boolean): Promise<boolean> => {
+    setBusy(true)
+    setStorageMessage(null)
+    setImportIssues([])
+    let saved = false
+    try {
+      const result = await storage.save(toSchoolMapDocument(next), { overwrite })
+      if (result.status === 'invalid') {
+        setImportIssues(formatMapIssues(result.issues))
+        setStorageMessage(`Map not saved: ${result.issues[0]?.message ?? 'invalid map'}`)
+        return false
+      }
+      if (result.status === 'duplicate') {
+        setStorageMessage('This map already exists. Confirm replacement before saving.')
+        return false
+      }
+      saved = true
+      return await applyStored(next.id)
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Browser storage failed.'
+      setStorageMessage(`${saved ? 'Map saved, but it could not be reopened.' : 'Map not saved.'} ${detail}`)
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }, [applyStored, storage])
+
   const exportMap = useCallback(async (id: string) => {
     try {
       const stored = usingSessionDemo && school?.id === id
@@ -261,6 +289,7 @@ export function useSchoolLibrary(library?: MapLibrary): SchoolLibraryController 
     confirmOverwrite,
     cancelOverwrite,
     exportMap,
+    saveSchool,
     retry: () => setAttempt((current) => current + 1),
   }
 }

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from 'react'
 import { createIndexedDbPlanDraftRepository, planImageId, type PlanDraftRepository, type PlanImageRecord } from '../persistence/planDraftRepository'
-import { MapStorageError } from '../persistence/mapRepository'
+import { createIndexedDbMapLibrary } from '../persistence/indexedDbMapRepository'
+import { MapStorageError, type MapLibrary } from '../persistence/mapRepository'
+import { formatMapIssues } from '../persistence/importExport'
 import { calibrateScale, imageCenterOrigin, pixelDistance, type ImagePoint } from './planCoordinates'
 import {
   activeFloor,
@@ -22,6 +24,8 @@ import { localImageDetector } from './detection/localImageDetector'
 import { runFloorPlanDetector } from './detection/runLocalDetector'
 import { acceptReviewProposals, convertDetectionProposals, rejectReviewProposals, type ReviewProposal } from './detection/proposalReview'
 import type { FloorPlanDetector } from './detection/types'
+import { MapPreview } from './MapPreview'
+import { convertDraftToSchoolMap } from './publishDraft'
 import './FloorPlanEditor.css'
 
 const TOOLS: { id: EditorTool; label: string }[] = [
@@ -40,11 +44,14 @@ const TOOLS: { id: EditorTool; label: string }[] = [
 interface FloorPlanEditorProps {
   onClose: () => void
   repository?: PlanDraftRepository
+  maps?: MapLibrary
   detector?: FloorPlanDetector
+  onPublished?: () => void
 }
 
-export function FloorPlanEditor({ onClose, repository, detector = localImageDetector }: FloorPlanEditorProps) {
+export function FloorPlanEditor({ onClose, repository, maps, detector = localImageDetector, onPublished }: FloorPlanEditorProps) {
   const storage = useState(() => repository ?? createBrowserRepository())[0]
+  const mapLibrary = useState(() => maps ?? createBrowserMaps())[0]
   const draftStore = useState(() => createDraftListStore(storage))[0]
   const draftList = useSyncExternalStore(draftStore.subscribe, draftStore.getSnapshot, draftStore.getSnapshot)
     const initial = useState(() => {
@@ -67,6 +74,10 @@ export function FloorPlanEditor({ onClose, repository, detector = localImageDete
       const [detecting, setDetecting] = useState(false)
       const [proposals, setProposals] = useState<ReviewProposal[]>([])
       const [checkedProposalIds, setCheckedProposalIds] = useState<string[]>([])
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [schoolName, setSchoolName] = useState(initial.draft.name)
+  const [buildingName, setBuildingName] = useState('Main building')
+  const [publishing, setPublishing] = useState(false)
       const detectionJob = useRef({ token: 0, controller: null as AbortController | null })
       const detectedPixels = useRef(new Map<string, Awaited<ReturnType<FloorPlanDetector['detect']>>>())
 
@@ -285,6 +296,60 @@ export function FloorPlanEditor({ onClose, repository, detector = localImageDete
     }
   }
 
+        function openPreview() {
+          const result = convertDraftToSchoolMap(draft, { schoolName: draft.name, buildingName })
+          if (!result.ok) {
+            setMessage(result.issues[0]?.message ?? 'This draft cannot be previewed.')
+            return
+          }
+          setSchoolName(draft.name)
+          setPreviewOpen(true)
+          setMessage(null)
+        }
+
+        async function publishMap() {
+          if (!mapLibrary) {
+            setMessage('Maps could not be saved because this browser does not allow site data.')
+            return
+          }
+          const snapshot = serializePlanDraft(draft)
+          const result = convertDraftToSchoolMap(draft, { schoolName, buildingName })
+          if (serializePlanDraft(draft) !== snapshot) {
+            setMessage('Publishing stopped because the draft changed.')
+            return
+          }
+          if (!result.ok) {
+            setMessage(formatMapIssues(result.issues).join(' '))
+            return
+          }
+          setPublishing(true)
+          try {
+            let saved = await mapLibrary.save(result.document)
+            if (saved.status === 'duplicate') {
+              const replace = window.confirm(`Replace the saved map "${schoolName}"? The floor-plan draft will stay unchanged.`)
+              if (!replace) {
+                setMessage('The existing map was kept. The draft was not changed.')
+                return
+              }
+              saved = await mapLibrary.save(result.document, { overwrite: true })
+            }
+            if (saved.status === 'invalid') {
+              setMessage(formatMapIssues(saved.issues).join(' '))
+              return
+            }
+            if (saved.status !== 'saved') {
+              setMessage('The map was not saved.')
+              return
+            }
+            setMessage(`Published ${schoolName}. Open it from Maps. The draft was not changed, and Willow Creek was not replaced.`)
+            onPublished?.()
+          } catch (error) {
+            setMessage(error instanceof MapStorageError ? error.message : 'The map could not be published.')
+          } finally {
+            setPublishing(false)
+          }
+        }
+
   async function reopen(id: string) {
     if (!storage || !confirmDiscard()) return
     setBusy(true)
@@ -348,6 +413,22 @@ export function FloorPlanEditor({ onClose, repository, detector = localImageDete
   const selectedStairs = floor?.staircases.find((staircase) => selection?.kind === 'staircase' && staircase.id === selection.id)
   const selectedWalkable = floor?.walkableSpaces.find((space) => selection?.kind === 'walkable' && space.id === selection.id)
   const drawingLocked = !floor?.calibration.metresPerPixel
+    const preview = previewOpen ? convertDraftToSchoolMap(draft, { schoolName, buildingName }) : null
+    if (preview?.ok) {
+      return (
+        <MapPreview
+          document={preview.document}
+          warnings={preview.warnings}
+          schoolName={schoolName}
+          buildingName={buildingName}
+          busy={publishing}
+          onSchoolName={setSchoolName}
+          onBuildingName={setBuildingName}
+          onBack={() => setPreviewOpen(false)}
+          onPublish={() => void publishMap()}
+        />
+      )
+    }
 
   return (
     <div className="plan-editor">
@@ -358,6 +439,7 @@ export function FloorPlanEditor({ onClose, repository, detector = localImageDete
         </div>
         <p className="plan-purpose">Correction layer only. Saving a draft does not generate or publish a 3D map.</p>
         <div className="plan-top-actions">
+                  <button type="button" onClick={openPreview} disabled={busy || detecting}>Preview in 3D</button>
           <button type="button" onClick={() => void save()} disabled={busy}>Save draft</button>
           <button type="button" onClick={close}>Cancel</button>
         </div>
@@ -536,6 +618,14 @@ export function FloorPlanEditor({ onClose, repository, detector = localImageDete
 function createBrowserRepository(): PlanDraftRepository | null {
   try {
     return createIndexedDbPlanDraftRepository()
+  } catch {
+    return null
+  }
+}
+
+function createBrowserMaps(): MapLibrary | null {
+  try {
+    return createIndexedDbMapLibrary()
   } catch {
     return null
   }

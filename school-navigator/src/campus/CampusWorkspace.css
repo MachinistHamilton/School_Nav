@@ -1,0 +1,28 @@
+.campus-workspace { padding: 20px; color: #273847; background: #f4f6f8; min-height: 100vh; }
+.campus-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.campus-workspace h1 { font-size: 24px; }
+.campus-workspace h2 { font-size: 17px; margin: 0 0 12px; }
+.campus-workspace p { font-size: 14px; line-height: 1.5; margin: 10px 0; }
+.campus-notice { background: #fff4d9; border: 1px solid #e3cf92; padding: 12px; }
+.campus-workspace button { border: 1px solid #b9c7d2; border-radius: 5px; padding: 7px 10px; background: white; color: #273847; cursor: pointer; }
+.campus-workspace button:disabled { opacity: .5; cursor: default; }
+.campus-workspace button[aria-pressed="true"] { border-color: #1c76b9; background: #e1f0fc; }
+.campus-toolbar, .campus-tool-help { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.campus-workspace input { border: 1px solid #b9c7d2; border-radius: 4px; padding: 5px; max-width: 240px; margin: 4px; background: white; }
+.campus-error { color: #a02626; }
+.campus-comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+.campus-comparison section, .campus-review section { background: white; border: 1px solid #d8e0e6; border-radius: 6px; padding: 12px; min-width: 0; }
+.campus-source, .campus-preview { width: 100%; height: 480px; display: block; background: #f4f6f8; }
+.campus-source { touch-action: none; }
+.campus-source.tool-draw, .campus-source.tool-crop, .campus-source.tool-measure { cursor: crosshair; }
+.campus-source polygon { stroke-width: 2; }
+.campus-source .suggested { fill: #ff880033; stroke: #dc7515; stroke-dasharray: 5 3; }
+.campus-source .approved { fill: #26995d33; stroke: #16824a; }
+.campus-source .selected { stroke: #006bb0; stroke-width: 3; }
+.campus-source text { fill: #122d48; stroke: white; stroke-width: 2; paint-order: stroke; pointer-events: none; }
+.campus-handle { fill: white; stroke: #176aa2; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: move; }
+.campus-review { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; border: 0; padding: 0; margin: 0; }
+.campus-candidates { display: flex; flex-wrap: wrap; gap: 7px; }
+.campus-vertex { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.campus-vertex input { width: 90px; }
+@media (max-width: 1000px) { .campus-comparison { grid-template-columns: 1fr; } .campus-review { grid-template-columns: 1fr; } .campus-source, .campus-preview { height: 420px; } }
