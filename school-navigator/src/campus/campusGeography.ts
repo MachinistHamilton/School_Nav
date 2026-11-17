@@ -91,6 +91,23 @@ export interface LocationFix {
 
 export const locationMaxAge = 30_000
 
+export type CampusLocationZone = 'on-campus' | 'off-campus'
+
+// This is the existing approximate geographic campus extent, not a surveyed
+// property boundary. Require the accuracy circle plus a buffer to clear its edge.
+export function campusLocationZone(fix: LocationFix, now = Date.now()): CampusLocationZone | null {
+  if (locationProblem(fix, now) || fix.accuracy > 50) return null
+  const [[west, south], [east, north]] = campusBounds
+  const latitudeMetres = Math.PI / 180 * 6371008.8
+  const longitudeMetres = latitudeMetres * Math.cos(fix.latitude * Math.PI / 180)
+  const x = Math.min(fix.longitude - west, east - fix.longitude) * longitudeMetres
+  const y = Math.min(fix.latitude - south, north - fix.latitude) * latitudeMetres
+  const clearance = fix.accuracy + 15
+  if (x > clearance && y > clearance) return 'on-campus'
+  if (Math.hypot(Math.min(0, x), Math.min(0, y)) > clearance) return 'off-campus'
+  return null
+}
+
 export function locationProblem(fix: LocationFix, now = Date.now()): string | null {
   if (![fix.longitude, fix.latitude, fix.accuracy, fix.timestamp].every(Number.isFinite)
     || Math.abs(fix.longitude) > 180 || Math.abs(fix.latitude) > 85 || fix.accuracy < 0) {

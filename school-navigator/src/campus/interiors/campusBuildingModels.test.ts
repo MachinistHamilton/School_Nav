@@ -38,7 +38,7 @@ describe('In-place campus buildings', () => {
   it('keeps the basement below Level 1 and exposes it only as an explicit cutaway, not a third above-ground storey', () => {
     const model: InteriorBuilding = { buildingId: 'E', sourceUrl: '/campus-plans/E.pdf', units: 'PDF points',
       floors: [0, 1, 2].map((level) => ({ id: `E-${level}`, level, crop: [0, 0, 2000, 4000], imageUrl: `/campus-plans/E-${level}.png`,
-        shapes: [{ color: '#ffffff', rings: [[[700, 2400], [750, 2400], [750, 2450]]] }], walls: [] })) }
+        shapes: [{ color: '#ffffff', rings: [[[700, 2400], [750, 2400], [750, 2450]]] }], walls: [], labels: [] })) }
     expect(floorElevation(0)).toBe(-4.2)
     expect(floorElevation(1)).toBe(0)
     expect(new Set(campusBuildingInterior(model, 'all').features.map((feature) => feature.properties.level))).toEqual(new Set([1, 2]))
@@ -53,7 +53,7 @@ describe('In-place campus buildings', () => {
     const room = [[500, 1400], [550, 1400], [550, 1450], [500, 1450]] as [number, number][]
     const model: InteriorBuilding = { buildingId: 'N', sourceUrl: '/campus-plans/N.pdf', units: 'PDF points',
       floors: [1, 2, 3].map((level) => ({ id: `N-${level}`, level, crop: [0, 0, 2000, 4000], imageUrl: `/campus-plans/N-${level}.png`,
-        shapes: [{ color: '#ffffff', rings: [room, room.map(([x, y]) => [x + 80, y])] }], walls: [[[500, 1400], [550, 1400]]] })) }
+        shapes: [{ color: '#ffffff', rings: [room, room.map(([x, y]) => [x + 80, y])] }], walls: [[[500, 1400], [550, 1400]]], labels: [] })) }
     const all = campusBuildingInterior(model, 'all')
     const isolated = campusBuildingInterior(model, 2)
     expect(new Set(isolated.features.map((feature) => feature.properties.level))).toEqual(new Set([2]))
@@ -65,7 +65,7 @@ describe('In-place campus buildings', () => {
 
   it('uses selectable F room floors and low cutaway walls, not solid room blocks', () => {
     const model: InteriorBuilding = { buildingId: 'F', sourceUrl: '/campus-plans/F.pdf', units: 'PDF points',
-      floors: [{ id: 'F-1', level: 1, crop: [80, 410, 1070, 570], imageUrl: '/campus-plans/F-1.png', shapes: [], walls: [] }] }
+      floors: [{ id: 'F-1', level: 1, crop: [80, 410, 1070, 570], imageUrl: '/campus-plans/F-1.png', shapes: [], walls: [], labels: [] }] }
     const geometry = campusBuildingInterior(model, 1)
     const rooms = geometry.features.filter((feature) => feature.properties.kind === 'room')
     const walls = geometry.features.filter((feature) => feature.properties.kind === 'wall')
@@ -73,5 +73,20 @@ describe('In-place campus buildings', () => {
     expect(rooms.every((feature) => feature.properties.roomCode && feature.properties.height - feature.properties.base < .2)).toBe(true)
     expect(walls.length).toBeGreaterThan(19)
     expect(walls.every((feature) => feature.properties.roomCode && feature.properties.height - feature.properties.base > 2)).toBe(true)
+  })
+
+  it('keeps long open partitions and clean room boundaries, omitting symbols and duplicate wall segments', () => {
+    const ring: [number, number][] = [[500, 1400], [525, 1400], [550, 1400], [550, 1450], [500, 1450], [500, 1400]]
+    const model: InteriorBuilding = { buildingId: 'N', sourceUrl: '/campus-plans/N.pdf', units: 'PDF points',
+      floors: [1, 2, 3].map((level) => ({ id: `N-${level}`, level, crop: [0, 0, 2000, 4000], imageUrl: `/campus-plans/N-${level}.png`,
+        shapes: [{ color: '#ffffff', rings: [ring] }, { color: '#a0a0a0', rings: [ring, ring] }],
+        walls: [[[900, 1900], [950, 1900]], [[900, 2000], [1000, 2000], [1000, 2050]]], labels: [] })) }
+    const floor = campusBuildingInterior(model, 1)
+    expect(floor.features.filter((feature) => feature.properties.kind === 'wall')).toHaveLength(6)
+    const surface = floor.features.find((feature) => feature.properties.kind === 'surface')!
+    const room = floor.features.find((feature) => feature.properties.kind === 'room')!
+    expect(surface.properties.height).toBeLessThan(room.properties.height)
+    expect(room.geometry.coordinates[0]).toHaveLength(5)
+    expect(floor.features.every((feature) => feature.geometry.coordinates.flat(2).every(Number.isFinite))).toBe(true)
   })
 })

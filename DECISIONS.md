@@ -1,6 +1,75 @@
 # Architecture decisions
 
+## Default to readable single-floor cutaways and a clear mobile map
+
+Start with the overhead Campus camera. A building opens its first supplied
+above-ground floor unless an indexed room determines its floor or the user
+explicitly chooses another view. Keep the existing exterior/stacked/basement
+options and one map; do not replace the scene or change Street provider data.
+
+Keep reviewed printed label centres in each selected-building JSON payload.
+The importer preserves the explicit source-coordinate tables because the PDFs
+encode lettering as vector outlines, not extractable text. Retain all 387
+occurrences across 23 floors, including repeats and inconsistent source numbering.
+These annotations are not the semantic room index: F remains the only indexed
+room/approach pilot. Do not infer floor identity or routing from a printed code.
+Labels stay visible without a zoom threshold; screen-space offsets and leader
+lines separate nearby numbers while retaining their actual source anchors.
+
+Use opaque floors and low grey walls rather than translucent interior stacks.
+Separate corridor/room top heights to avoid coplanar flicker. Simplify room
+contours, deduplicate shared segments and retain long source partitions where
+filled areas merge several rooms; omit symbol-sized paths and short detail
+strokes. Source-unit thresholds are visual simplification, not measured metres,
+door detection or reconstructed architectural geometry.
+
+Keep default journey and destination cards small, expanding secondary details
+through native disclosures. Permission failures remain explicit in status and
+expand for recovery instructions. Active F preview controls stay outside the
+collapsed details. Move the permanent footer's caveats into Map options/details.
+The dashboard measures overlay bounds with ResizeObserver and passes camera
+insets through props, preserving the separation of state/data and rendering.
+
+## Let location choose the arrival or Campus experience
+
+Own one geolocation watch in CampusExplorer's location hook, independently of
+MapLibre loading/retry and presentation. Pass location into the renderer through
+props. Derive the default view from the last confidently classified zone:
+off-campus -> driving/Street, on-campus -> walking/Campus. Retain the destination,
+room and preview progress across automatic transitions. Do not select a building,
+floor or corridor start from GPS, or plot geographic coordinates on the schematic.
+
+Reuse the existing approximate geographic campus bounds, explicitly not a surveyed
+property line. Classify only fresh valid readings with accuracy <= 50 m. The
+reported accuracy radius plus 15 m must clear the rectangle's edge on either side;
+otherwise classification is unknown and the prior zone remains. Invalid/stale
+readings clear the GPS dot and expose an error, never a new inferred zone.
+
+Resume a previously granted browser permission on load; do not trigger the first
+permission prompt until Enable location is chosen. Cancel pending permission
+results if a later Start/Stop supersedes them. A single active watch survives map
+switches, and lifecycle cleanup clears it. After background throttling/staleness,
+foreground return can request a fresh fix if the user was tracking; permission
+denial and explicit Stop disable that automatic foreground restart. Stop is a
+current-visit action; reload can resume an existing browser permission grant.
+
+This iteration does not add a road routing backend. Provide a labelled Google
+Maps driving-directions link for the campus destination; omit the app's GPS reading
+and any invented driveway/entrance. The geographic map frames location plus
+destination as arrival context, not a calculated road route. External navigation
+may background the app, which makes the foreground recovery behavior necessary.
+
+Use journey status rather than a prominent manual view switch. Keep browse
+overrides, camera presets, original PDF and Stop location under Map options.
+Overrides explicitly pause automatic view switching, not the location watch.
+Use one floor dropdown and automatically choose the F follow camera after a
+supported inside start is selected. Retain one Overhead/return toggle and the
+manual preview's Back/Next; do not advance it from noisy outdoor GPS.
+
 ## Refine one 3D Campus scene instead of offering competing floor viewers
+
+The same-scene approach remains. Its earlier prominent manual camera/view
+controls are superseded by the location-led journey above.
 
 The user's correction supersedes the separate F Simple floor / Original floor
 navigation introduced below. Keep the existing MapLibre Campus scene, grey

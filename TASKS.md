@@ -1,6 +1,49 @@
 # Development milestones
 
-## Current priority - Refine the existing 3D Campus experience
+## Current priority - Keep the map clear and floors readable
+
+- [x] Start overhead and default a selected building to its first supplied
+  above-ground floor, while retaining exterior/stacked/basement choices.
+- [x] Review and annotate all 23 supplied floors with 387 printed label
+  occurrences; preserve repeated codes and source-level anomalies.
+- [x] Keep room numbers visible without a zoom cutoff; separate nearby labels
+  with compact callouts instead of suppressing them.
+- [x] Keep F's selectable room index and routing limits separate from the new
+  annotation-only labels; do not infer rooms, floors or routes from their digits.
+- [x] Collapse mobile journey explanations and destination information; retain
+  visible building/floor controls and active preview Back/Next.
+- [x] Measure overlays for camera clearance; remove the permanent map footer.
+- [x] Use opaque low-poly room/corridor surfaces and low cutaway walls; simplify
+  outlines, deduplicate segments and filter symbol-sized source detail.
+- [x] Pass 37 focused tests, build/type-check, lint and whitespace checks, plus
+  three browser journeys covering all 23 floors/387 label occurrences,
+  selected-only loading, 375/390px phone label collisions and 58% clear map area,
+  top/3D cutaways and automatic arrival/F preview continuity.
+- [ ] Review source labels, actual partitions, doors and access on campus before
+  treating schematic interiors as verified navigation.
+
+## Previous milestone - Let location manage the journey
+
+- [x] Move the single location watch to dashboard state and pass it to the map.
+- [x] Automatically use Street View off campus and Campus View on campus while
+  retaining the selected destination, classroom and preview progress.
+- [x] Use the approximate campus extent with accuracy and boundary clearance;
+  hold the prior view for uncertain or weak GPS instead of flickering.
+- [x] Resume existing permission grants; otherwise offer Enable location without
+  an app modal. Surface denied, stale and unavailable location explicitly.
+- [x] Recover stale GPS on foreground return without restarting after explicit Stop.
+- [x] Offer actual road directions via a clearly labelled Google Maps handoff,
+  without adding invented in-app routes, entrances or indoor GPS.
+- [x] Replace the prominent mode/camera button rows with journey status, Map options,
+  one contextual Overhead toggle and a floor dropdown.
+- [x] Start the existing F follow-camera preview after choosing a reviewed start.
+- [x] Pass 35 focused tests, three browser journeys, build/type-check, lint and
+  whitespace checks; cover consent, on/off crossings, weak/boundary/stale/denied
+  readings, one watch, foreground recovery, explicit Stop and phone controls.
+- [ ] Check the approximate arrival boundary and transition behavior on campus
+  with a physical phone over HTTPS before treating arrival detection as verified.
+
+## Previous milestone - Refine the existing 3D Campus experience
 
 - [x] Keep Street View's provider layers, parking and GPS behavior unchanged.
 - [x] Keep Campus buildings and selected-only interiors in one 3D scene; remove

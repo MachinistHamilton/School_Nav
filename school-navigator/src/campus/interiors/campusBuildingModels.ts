@@ -5,6 +5,7 @@ import { referencePoint, type CampusReferenceData } from '../campusReference'
 import { buildingPlanLevels, type InteriorBuilding } from './interiorPlans'
 import { floorRegistration, registerFloorPoint } from './floorRegistration'
 import { fSimpleFloor } from './fSimpleFloor'
+import { distance, project } from '../../builder/geometry'
 
 export type BuildingFloorView = 'all' | 'exterior' | number
 interface BuildingProperties {
@@ -19,6 +20,22 @@ interface BuildingProperties {
 export type BuildingGeometry = FeatureCollection<Polygon, BuildingProperties>
 export const floorHeight = 4.2
 export const floorElevation = (level: number): number => (level - 1) * floorHeight
+
+function cleanOutline(ring: Point2[]): Point2[] {
+  const points = ring.filter((point, index) => !index || distance(point, ring[index - 1]) > .01)
+  if (points.length > 1 && distance(points[0], points[points.length - 1]) < .01) points.pop()
+  let changed = true
+  while (changed && points.length > 3) {
+    changed = false
+    for (let i = 0; i < points.length && points.length > 3; i++) {
+      if (distance(points[i], project(points[(i + points.length - 1) % points.length], points[(i + 1) % points.length], points[i])) <= .75) {
+        points.splice(i--, 1)
+        changed = true
+      }
+    }
+  }
+  return points
+}
 
 export function campusBuildingShells(reference: CampusReferenceData): BuildingGeometry {
   const features: Feature<Polygon, BuildingProperties>[] = []
@@ -57,30 +74,44 @@ export function campusBuildingInterior(model: InteriorBuilding, view: Exclude<Bu
       features.push({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [[...coordinates, coordinates[0]]] },
         properties: { campusId: id, level: floor.level, kind, base, height: base + thickness, elevation, ...(roomCode ? { roomCode } : {}) } })
     }
+    const wallSegments = new Set<string>()
+    const wall = (a: Point2, b: Point2, roomCode?: string) => {
+      const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy)
+      if (length < 1) return
+      const key = [a.join(','), b.join(',')].sort().join(':')
+      if (wallSegments.has(key)) return
+      wallSegments.add(key)
+      const ox = -dy / length * 1.2, oy = dx / length * 1.2
+      polygon([[a[0] + ox, a[1] + oy], [b[0] + ox, b[1] + oy], [b[0] - ox, b[1] - oy], [a[0] - ox, a[1] - oy]], 'wall', floorHeight * .55, roomCode)
+    }
+    const roomWalls = (ring: Point2[], roomCode?: string) => {
+      for (let i = 0; i < ring.length; i++) wall(ring[i], ring[(i + 1) % ring.length], roomCode)
+    }
     if (id === 'F') {
       for (const corridor of fSimpleFloor.corridors) polygon(corridor, 'surface', .16)
       for (const room of fSimpleFloor.rooms) {
         polygon(room.outline, 'room', .16, room.code)
-        for (let i = 0; i < room.outline.length; i++) {
-          const a = room.outline[i], b = room.outline[(i + 1) % room.outline.length]
-          const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy)
-          const ox = -dy / length * 1.2, oy = dx / length * 1.2
-          polygon([[a[0] + ox, a[1] + oy], [b[0] + ox, b[1] + oy], [b[0] - ox, b[1] - oy], [a[0] - ox, a[1] - oy]], 'wall', floorHeight * .55, room.code)
-        }
+        roomWalls(room.outline, room.code)
       }
       continue
     }
     for (const shape of floor.shapes) {
-      for (const ring of shape.rings) polygon(ring, shape.color === '#ffffff' ? 'surface' : 'room', .16)
+      for (const source of shape.rings) {
+        const ring = cleanOutline(source)
+        const corridor = shape.color === '#ffffff'
+        polygon(ring, corridor ? 'surface' : 'room', corridor ? .08 : .16)
+        // Cutaway room boundaries, not extruded PDF lettering, stair treads or symbols.
+        if (!corridor) roomWalls(ring)
+      }
     }
     for (const path of floor.walls) {
+      const xs = path.map(([x]) => x), ys = path.map(([, y]) => y)
+      if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < 60) continue
+      // Retain long source partitions, not the short strokes inside plan symbols.
       for (let i = 1; i < path.length; i++) {
         const a = path[i - 1], b = path[i]
-        const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy)
-        if (length < 1) continue
-        // A thin source-coordinate strip, transformed with the floor itself.
-        const ox = -dy / length * 1.2, oy = dx / length * 1.2
-        polygon([[a[0] + ox, a[1] + oy], [b[0] + ox, b[1] + oy], [b[0] - ox, b[1] - oy], [a[0] - ox, a[1] - oy]], 'wall', floorHeight * .7)
+        if (distance(a, b) < 6) continue
+        wall(a, b)
       }
     }
   }

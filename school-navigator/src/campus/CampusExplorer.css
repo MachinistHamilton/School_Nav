@@ -266,7 +266,23 @@
 .geographic-experience .building-services button { min-height: 44px; font-size: 13px; }
 .geographic-map, .geographic-canvas { position: relative; width: 100%; height: 100%; }
 .geographic-experience .campus-map-caption { display: none; }
-.geographic-experience .campus-detail { bottom: 110px; width: 320px; max-width: calc(100% - 32px); }
+.geographic-experience .campus-detail { bottom: 74px; width: 320px; max-width: calc(100% - 32px); max-height: calc(100% - 155px); }
+.destination-heading { display: flex; align-items: center; gap: 8px; padding-right: 24px; }
+.destination-heading .detail-kicker { flex: 1; min-width: 0; margin: 0; padding: 0; letter-spacing: 0; }
+.destination-heading .detail-kicker > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.destination-heading .detail-kicker small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 125px; }
+.destination-heading .detail-building { flex-shrink: 0; }
+.destination-heading .building-model-controls { flex: 0 0 108px; border: 0; padding: 0; }
+.destination-heading .building-floor-choice { margin: 0; gap: 2px; font-size: 10px; }
+.destination-heading select { font-size: 12px; }
+.destination-details > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 12px; color: #476254; }
+.destination-details > summary::after { content: '+'; margin-left: auto; font-size: 18px; }
+.destination-details[open] > summary::after { content: '-'; }
+.destination-details > summary::-webkit-details-marker { display: none; }
+.destination-details > .interior-plan-status { margin-top: 0; margin-bottom: 10px; }
+.guidance-start { display: grid; gap: 4px; font-size: 11px; margin-top: 8px; }
+.guidance-start select { min-width: 0; width: 100%; min-height: 44px; padding: 8px; font: inherit; background: #fff; color: #243b35; border: 1px solid #becdc6; border-radius: 7px; }
+.destination-details > summary:focus-visible, .guidance-start select:focus-visible { outline: 3px solid #5cb49a; outline-offset: 2px; }
 .geographic-map .geo-marker { display: grid; grid-template-columns: auto auto; gap: 6px; align-items: center; min-width: 32px; min-height: 34px; padding: 5px 8px; border-radius: 7px; background: #fff; border: 1px solid #385747; color: #253f34; font-size: 14px; font-weight: 750; box-shadow: 0 2px 5px #0002; }
 .geographic-map .geo-marker-title { max-width: 138px; font-size: 11px; font-weight: 550; line-height: 1.2; text-align: left; }
 .geographic-map .geo-marker.compact { grid-template-columns: auto; gap: 0; }
@@ -311,11 +327,38 @@
 .campus-plan-reference { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; text-decoration: underline !important; color: #476254 !important; }
 .selected-campus-service { padding: 10px 0; }
 .selected-campus-service p { font-size: 12px; }
-.geographic-map .campus-room-label { min-height: 32px; min-width: 38px; padding: 4px; background: #ffffffeb; color: #334641; border: 1px solid #becac4; border-radius: 5px; font-size: 12px; font-weight: 650; }
-.geographic-map .campus-room-label[aria-pressed="true"] { background: #fff1c8; border-color: #a76b07; box-shadow: 0 0 0 2px #e6b24d; z-index: 1; }
+.geographic-map .campus-room-label { display: grid; place-items: center; min-height: 22px; min-width: 0; padding: 2px 3px; background: #fff; color: #253e49; border: 1px solid #becdd3; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1.2; white-space: nowrap; z-index: 1; }
+.geographic-map span.campus-room-label { pointer-events: none; }
+.campus-room-leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; stroke: #617d89; stroke-width: 1; z-index: 0; }
+.geographic-map .campus-room-label[aria-pressed="true"] { background: #fff1c8; border-color: #a76b07; box-shadow: 0 0 0 2px #e6b24d; z-index: 2; }
 .campus-floor-landmark { padding: 3px 5px; background: #fff; border: 1px solid #758f83; border-radius: 4px; color: #335448; font-size: 10px; pointer-events: none; }
-.campus-guided-person { display: grid; place-items: center; width: 38px; height: 44px; border-radius: 50% 50% 50% 4px; background: #1966b5; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; color: #fff; font-size: 11px; font-weight: 750; pointer-events: none; z-index: 2; }
+.campus-guided-person { display: grid; place-items: center; width: 38px; height: 44px; border-radius: 50% 50% 50% 4px; background: #1966b5; border: 3px solid #fff; box-shadow: 0 2px 6px #0005; color: #fff; font-size: 11px; font-weight: 750; pointer-events: none; z-index: 3; }
 .campus-service-label { padding: 7px 10px; max-width: 210px; border: 1px solid #7d6541; border-radius: 7px; background: #fff4d9; color: #5c4826; font-size: 12px; font-weight: 650; text-align: center; pointer-events: none; }
+.journey-status { position: absolute; top: 16px; left: 16px; width: max-content; max-width: calc(100% - 88px); padding: 0; background: #fffffff5; border: 1px solid #dce5df; border-radius: 10px; box-shadow: 0 3px 14px #0001; z-index: 11; }
+.journey-status > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; cursor: pointer; font-size: 12px; font-weight: 600; list-style: none; }
+.journey-status > summary::after { content: '+'; margin-left: auto; }
+.journey-status[open] > summary::after { content: '-'; }
+.journey-status > summary::-webkit-details-marker { display: none; }
+.journey-status > summary:focus-visible { outline: 3px solid #5cb49a; outline-offset: 2px; }
+.journey-status [role="alert"] { color: #8c392f; }
+.journey-status[open] { width: 340px; }
+.journey-expanded { padding: 0 12px 12px; }
+.journey-status strong { font-size: 14px; color: #254c3c; }
+.journey-status p { margin-top: 5px; font-size: 12px; color: #4a6056; }
+.journey-status [role="alert"] p { color: #8c392f; }
+.campus-app .journey-primary { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; min-height: 44px; margin: 8px 6px 0 0; padding: 8px 12px; background: #246f59; color: #fff; border-radius: 7px; font-size: 12px; }
+.journey-primary span { font-size: 11px; }
+.journey-options { position: absolute; bottom: 16px; left: 16px; z-index: 14; color: #244d3b; }
+.journey-options > summary { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd7cc; border-radius: 8px; background: #fff; box-shadow: 0 2px 5px #0001; font-size: 12px; cursor: pointer; list-style: none; }
+.journey-options > summary::-webkit-details-marker { display: none; }
+.journey-options > summary:focus-visible { outline: 3px solid #5cb49a; outline-offset: 3px; }
+.journey-options-panel { position: absolute; bottom: calc(100% + 8px); left: 0; width: 260px; max-width: calc(100vw - 40px); max-height: calc(100dvh - 260px); overflow-y: auto; padding: 14px; background: #fff; border: 1px solid #cbd7cc; border-radius: 10px; box-shadow: 0 5px 25px #0002; }
+.journey-options label, .building-floor-choice { display: grid; gap: 5px; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+.journey-options select, .building-floor-choice select { width: 100%; min-width: 0; min-height: 44px; padding: 8px; background: #fff; color: #243b35; border: 1px solid #becdc6; border-radius: 7px; font: inherit; }
+.journey-options select:focus-visible, .building-floor-choice select:focus-visible { outline: 3px solid #5cb49a; outline-offset: 2px; }
+.journey-options p { font-size: 12px; }
+.journey-options a, .journey-options button { display: flex; align-items: center; min-height: 44px; font-size: 12px; text-decoration: underline; }
+.geographic-experience .geo-location-controls { left: 130px; bottom: 16px; }
 @media (max-width: 680px) {
   .geographic-experience { position: relative; height: 100dvh; min-height: 0; overflow: hidden; padding-bottom: 63px; }
   .geographic-experience .campus-stage { position: absolute; inset: 0 0 63px; height: auto; }
@@ -336,19 +379,23 @@
   .geographic-experience .mobile-map-reference { display: flex; align-items: center; position: absolute; top: 131px; left: 12px; min-height: 36px; padding: 4px 10px; border-radius: 7px; font-size: 11px; background: #fffffff0; z-index: 10; }
   .geographic-experience.directory-open .mobile-map-reference { visibility: hidden; }
   .geographic-experience .maplibregl-ctrl-top-right { top: 60px; right: 4px; }
-  .geographic-experience .campus-detail { bottom: 155px; left: 12px; right: 12px; width: auto; max-height: 34dvh; }
-  .geographic-experience .campus-detail:has(.campus-guidance) { max-height: 250px; }
-  .geographic-experience .campus-detail:has(.campus-guidance) .detail-kicker,
-  .geographic-experience .campus-detail:has(.campus-guidance) .building-model-controls { display: none; }
+  .geographic-experience .campus-detail { bottom: 68px; left: 12px; right: 12px; width: auto; max-height: 45dvh; padding: 10px 12px 0; }
+  .geographic-experience .campus-detail:has(.campus-guidance) { max-height: 45dvh; }
+  .geographic-experience .campus-guidance { margin-top: 8px; padding: 8px; }
+  .geographic-experience .campus-guidance p { font-size: 11px; }
+  .geographic-experience .guidance-actions { margin: 4px 0; justify-content: space-between; }
+  .geographic-experience .guidance-actions button { min-width: 64px; }
   .geographic-experience .geo-marker { min-width: 32px; min-height: 34px; font-size: 13px; }
   .geographic-experience .geo-marker-title { max-width: 110px; }
   .geographic-experience .geo-message { top: 178px; }
-  .geographic-experience .geo-location-controls { bottom: 104px; left: 12px; gap: 5px; }
+  .geographic-experience .geo-location-controls { bottom: 12px; left: 130px; gap: 5px; }
   .geographic-experience .geo-location-controls button { padding: 8px 10px; font-size: 13px; }
-  .geographic-experience .geo-location-controls { display: grid; grid-template-columns: repeat(2, auto); bottom: 63px; }
-  .geographic-experience .geo-location-controls:has(button[aria-label="Follow route camera"]) { display: flex; bottom: 64px; }
-  .geographic-experience .geo-location-controls:has(button[aria-label="Follow route camera"]) .geo-locate { display: none; }
-  .geographic-experience .geo-location-controls:has(button[aria-label="Follow route camera"]) button { min-height: 44px; padding: 7px 9px; font-size: 12px; }
+  .geographic-experience .journey-status { top: 70px; left: 12px; max-width: calc(100% - 78px); }
+  .geographic-experience .journey-status[open] { width: auto; right: 64px; }
+  .geographic-experience .journey-options { bottom: 12px; left: 12px; }
+  .geographic-experience.directory-open .journey-status,
+  .geographic-experience.directory-open .journey-options,
+  .geographic-experience.directory-open .geo-location-controls { visibility: hidden; }
   .geographic-experience .geo-location-status { bottom: 24px; left: 12px; right: 12px; font-size: 10px; }
   .geographic-experience .campus-notice.error { position: absolute; top: 115px; left: 12px; right: 12px; z-index: 36; }
 }

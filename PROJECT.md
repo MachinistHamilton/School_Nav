@@ -2,7 +2,73 @@
 
 ## Vision
 
-### Current milestone: one 3D Campus scene with camera presets
+### Current milestone: map-first floors and readable interiors
+
+Start Campus View overhead. Selecting a building opens its first supplied
+above-ground floor, not a translucent stack of every floor. Exterior, stacked
+above-ground floors, individual floors and Basement remain available in the
+same dropdown. Street View and the automatic location-led handoff remain.
+
+All 23 supplied floors carry reviewed printed room labels: 387 occurrences,
+including repeated numbers and source sheets whose numbers do not match their
+level. Labels remain visible at every zoom; nearby numbers move into compact
+callouts rather than hiding one another. These are source-plan annotations,
+not 387 searchable or routable rooms. F retains its 19 indexed/selectable rooms
+and 11 reviewed corridor approaches. B still has no source plan.
+
+Use solid pale room floors, white corridors and low grey cutaway walls, with
+separate floor heights to avoid coplanar flicker. Simplify room outlines and
+deduplicate shared wall segments; keep long source partitions where filled areas
+merge adjacent rooms, but filter symbol-sized paths and short detail strokes.
+The result is a schematic low-poly interior, not an architectural reconstruction.
+
+On phones, default journey status and destination/floor controls stay compact.
+Permission explanations and building information open through native disclosures;
+active preview Back/Next remains immediately accessible. Remove the permanent
+map footer and keep caveats in Map options/details. Measure actual overlay sizes
+in dashboard state and pass camera insets to the renderer so floors and preview
+markers are framed in the remaining map area.
+
+### Previous milestone: location-led arrival and Campus handoff
+
+The app manages the journey instead of asking the student to choose a map mode.
+With permission and a reliable reading, off campus selects **Street View**;
+arrival within the approximate mapped campus extent selects **Campus View**.
+The destination, classroom and indoor-preview progress survive this handoff.
+There is still one MapLibre instance, not a second map or modal.
+
+The existing geographic campus bounds are an approximate detection area, not a
+surveyed property boundary. A reading must have accuracy at most 50 m and its
+accuracy radius plus a 15 m buffer must clear the boundary before switching.
+Boundary uncertainty and weak readings retain the last confirmed mode. Expired,
+denied or unavailable location is explained; the app does not guess a new mode.
+Without a confirmed location, Campus browsing is the default.
+
+Previously granted geolocation permission resumes the single dashboard-owned
+watch automatically. Otherwise **Enable location** requests it through the browser,
+not an app modal. Stale tracking can recover when returning to the app from road
+navigation; explicit Stop disables that foreground restart for the current visit.
+Raw readings are not saved or included in road-direction links.
+
+Street View supplies geographic arrival context. **Road directions (Google Maps)**
+opens actual external driving navigation to Georgian College, Barrie; it does not
+pretend the app calculates road routes or identifies a verified vehicle entrance.
+Once the student returns with an on-campus reading, the app selects Campus View.
+GPS is never plotted on schematic floors or used to infer a room, floor or
+inside-corridor starting point.
+
+The prominent map-mode switch and camera button row are removed. A compact
+journey status explains the current stage. **Map options** holds explicit browsing
+overrides, camera choices, Stop location and the original PDF. An override is
+clearly labelled as browsing with automatic switching paused. Floor selection
+uses one dropdown. The existing F route preview follows automatically once the
+student chooses an actual supported starting point; **Overhead** is the one
+contextual camera toggle. Back/Next still moves a preview marker, not a live person.
+
+### Previous milestone: one 3D Campus scene with camera presets
+
+The scene and routing limits below remain. The prominent manual view/camera
+controls are superseded by the automatic journey above.
 
 Refine the existing Campus map rather than replace it with parallel floor
 viewers. Street View's provider buildings, parking, controls and outdoor GPS
@@ -15,7 +81,8 @@ cutaway walls. F uses 19 selectable room floors with low perimeter walls, its
 source-backed corridor, washrooms and entrance markers. Search and room selection
 stay on the Campus map; Simple floor / Original floor are no longer alternative
 student navigation modes. Building PDFs are reference links, not replacements
-for the model. Other buildings keep their existing source-linework interiors.
+for the model. Other buildings' original source-linework presentation is
+superseded by the simplified cutaways and reviewed labels above.
 
 The approved guided camera follows a manually chosen marker along the existing
 F corridor approaches with **Back / Next** controls. This is a route preview,

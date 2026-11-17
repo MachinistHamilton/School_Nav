@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accuracyRing, campusBounds, clampToBounds, geographicFootprints, geographicPlaces, isOnCampus, locationMaxAge, locationProblem } from './campusGeography'
+import { accuracyRing, campusBounds, campusLocationZone, clampToBounds, geographicFootprints, geographicPlaces, isOnCampus, locationMaxAge, locationProblem } from './campusGeography'
 import { campusReference, referencePoint } from './campusReference'
 import { barrieBuildings, campusPlaces, campusSource } from './barrieCampus'
 import { resolveCampusService, visibleMapPlaces } from './campusMapPresentation'
@@ -66,6 +66,21 @@ describe('Real-world campus geometry', () => {
 describe('Outdoor location confidence', () => {
   const now = 1_000_000
   const fix = { longitude: -79.66992, latitude: 44.41125, accuracy: 20, timestamp: now }
+  it('switches only when a reliable accuracy circle clears the campus edge and buffer', () => {
+    expect(campusLocationZone(fix, now)).toBe('on-campus')
+    expect(campusLocationZone({ ...fix, longitude: -79.7 }, now)).toBe('off-campus')
+    const south = campusBounds[0][1]
+    const metresToLatitude = 180 / (Math.PI * 6371008.8)
+    for (const metres of [-34, -1, 0, 1, 34]) {
+      expect(campusLocationZone({ ...fix, latitude: south + metres * metresToLatitude }, now)).toBeNull()
+    }
+    expect(campusLocationZone({ ...fix, latitude: south + 36 * metresToLatitude }, now)).toBe('on-campus')
+    expect(campusLocationZone({ ...fix, latitude: south - 36 * metresToLatitude }, now)).toBe('off-campus')
+    expect(campusLocationZone({ ...fix, accuracy: 50 }, now)).toBe('on-campus')
+    expect(campusLocationZone({ ...fix, accuracy: 51 }, now)).toBeNull()
+    expect(campusLocationZone({ ...fix, timestamp: now - locationMaxAge - 1 }, now)).toBeNull()
+    expect(campusLocationZone({ ...fix, longitude: NaN }, now)).toBeNull()
+  })
   it('rejects stale and unusable readings rather than showing a misleading dot', () => {
     expect(locationProblem(fix, now)).toBeNull()
     expect(locationProblem({ ...fix, accuracy: 150 }, now)).toBeNull()

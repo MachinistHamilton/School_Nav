@@ -18,6 +18,7 @@ export interface InteriorFloor {
   imageUrl: string
   shapes: { color: string; rings: Point2[][] }[]
   walls: Point2[][]
+  labels: { code: string; point: Point2 }[]
 }
 export interface InteriorBuilding {
   buildingId: string
@@ -106,7 +107,7 @@ export function parseInteriorBuilding(value: unknown, buildingId: BuildingCode):
     if (!record(floor) || typeof floor.level !== 'number' || !levels.includes(floor.level)
       || floor.id !== `${buildingId}-${floor.level}` || floor.imageUrl !== `/campus-plans/${floor.id}.png`
       || !Array.isArray(floor.crop) || floor.crop.length !== 4 || !floor.crop.every(Number.isFinite)
-      || floor.crop[2] <= 0 || floor.crop[3] <= 0 || !paths(floor.walls) || !Array.isArray(floor.shapes)) {
+      || floor.crop[2] <= 0 || floor.crop[3] <= 0 || !paths(floor.walls) || !Array.isArray(floor.shapes) || !Array.isArray(floor.labels)) {
       throw new Error('A source floor has invalid geometry or identity.')
     }
     const shapes = floor.shapes.map((shape) => {
@@ -115,8 +116,17 @@ export function parseInteriorBuilding(value: unknown, buildingId: BuildingCode):
       }
       return { color: shape.color, rings: shape.rings }
     })
+    const [x, y, width, height] = floor.crop
+    const labels = floor.labels.map((label) => {
+      if (!record(label) || typeof label.code !== 'string' || !label.code.startsWith(buildingId)
+        || !/^[A-Z]\d{3}[A-Z]?(?:\/(?:[A-Z]\d{3}[A-Z]?|[A-Z]))?$/.test(label.code) || !point(label.point)
+        || label.point[0] < x || label.point[0] > x + width || label.point[1] < y || label.point[1] > y + height) {
+        throw new Error('A source floor contains an invalid room label.')
+      }
+      return { code: label.code, point: label.point }
+    })
     return { id: `${buildingId}-${floor.level}`, level: floor.level, imageUrl: `/campus-plans/${floor.id}.png`,
-      crop: [floor.crop[0], floor.crop[1], floor.crop[2], floor.crop[3]], shapes, walls: floor.walls }
+      crop: [x, y, width, height], shapes, walls: floor.walls, labels }
   })
   if (new Set(floors.map((floor) => floor.level)).size !== levels.length) throw new Error('The source model contains duplicate floors.')
   return { buildingId, sourceUrl: `/campus-plans/${buildingId}.pdf`, units: value.units, floors }

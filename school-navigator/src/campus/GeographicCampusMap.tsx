@@ -4,13 +4,13 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { convertFilter } from '@maplibre/maplibre-gl-style-spec'
 import type { FeatureCollection, MultiPolygon } from 'geojson'
 import { accuracyRing, campusArea, campusBounds, clampToBounds, outsideCampus, type MapPlace } from './campusGeography'
-import type { CampusFeatureId, CampusPlace } from './barrieCampus'
+import { barrieBuildings, type CampusFeatureId, type CampusPlace } from './barrieCampus'
 import { resolveCampusService, visibleMapPlaces, type CampusViewMode, type ProviderPlace } from './campusMapPresentation'
-import { useCampusLocation } from './useCampusLocation'
+import type { CampusLocation } from './useCampusLocation'
 import type { CampusReferenceData } from './campusReference'
 import { campusBuildingShells, type BuildingGeometry, type BuildingFloorView } from './interiors/campusBuildingModels'
 import { campusFloorPoint, type CampusCamera, type CampusGuidance } from './interiors/campusGuidance'
-import { planRooms, type PlanRoom } from './interiors/interiorPlans'
+import { planRooms, type InteriorFloor, type PlanRoom } from './interiors/interiorPlans'
 import { fSimpleFloor } from './interiors/fSimpleFloor'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -24,7 +24,7 @@ interface Props {
   services: CampusPlace[]
   providerPlace: ProviderPlace | null
   onProviderSelect: (place: ProviderPlace) => void
-  onTravelModeChange: (mode: CampusViewMode) => void
+  location: CampusLocation
   selected: CampusFeatureId | null
   focus: CampusFeatureId | null
   resetKey: number
@@ -34,6 +34,8 @@ interface Props {
   reference: CampusReferenceData
   interior: BuildingGeometry | null
   floorView: BuildingFloorView
+  floorLabels: InteriorFloor['labels']
+  insets: { top: number; bottom: number; left: number; right: number }
   campusCamera: CampusCamera
   cameraSnap: number
   onCameraChange: (camera: CampusCamera) => void
@@ -75,7 +77,7 @@ function updateMarkerVisibility(map: Map, entries: MapMarker[], selected: Campus
   }
 }
 
-export default function GeographicCampusMap({ footprints, places, parkingArea, buildingPoiNames, services, providerPlace, onProviderSelect, onTravelModeChange, selected, focus, resetKey, onSelect, travelMode, sourceUrl, reference, interior, floorView, campusCamera, cameraSnap, onCameraChange, room, guidance, onRoomSelect, selectedService }: Props) {
+export default function GeographicCampusMap({ footprints, places, parkingArea, buildingPoiNames, services, providerPlace, onProviderSelect, location, selected, focus, resetKey, onSelect, travelMode, sourceUrl, reference, interior, floorView, floorLabels, insets, campusCamera, cameraSnap, onCameraChange, room, guidance, onRoomSelect, selectedService }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<Map | null>(null)
   const loadedMap = useRef<Map | null>(null)
@@ -86,11 +88,10 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [following, setFollowing] = useState(false)
+  const following = useRef(true)
   const activeMode = useRef<CampusViewMode | null>(null)
   const streetCamera = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number } | null>(null)
   const lastFocus = useRef({ focus, resetKey, mode: travelMode })
-  const location = useCampusLocation()
 
   useEffect(() => { latest.current = { onSelect, onProviderSelect, onRoomSelect, selected, travelMode, interiorId } }, [onSelect, onProviderSelect, onRoomSelect, selected, travelMode, interiorId])
   useEffect(() => {
@@ -120,7 +121,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right')
     map.on('error', () => setError('Some online map data could not load. Check your connection, retry, or open the source PDF.'))
     map.on('webglcontextlost', () => setError('The map display was interrupted. Retry or open the source PDF.'))
-    map.on('dragstart', () => setFollowing(false))
+    map.on('dragstart', () => { following.current = false })
     function updateMarkers() {
       const available = latest.current.travelMode === 'walking' ? reference.places : places
       for (const entry of markers.current) {
@@ -130,7 +131,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
         if (title) title.textContent = latest.current.travelMode === 'walking' && featured
           ? `${featured.name}${directory.length > 1 ? ` +${directory.length - 1} places` : ''}` : entry.place.subtitle ?? entry.place.name
       }
-      const entries = markers.current.filter((entry) => available.some((place) => place.id === entry.place.id) && entry.place.id !== latest.current.interiorId)
+      const entries = markers.current.filter((entry) => !latest.current.interiorId && available.some((place) => place.id === entry.place.id))
       markers.current.filter((entry) => !entries.includes(entry)).forEach((entry) => { entry.button.style.display = 'none' })
       updateMarkerVisibility(map, entries, latest.current.selected, latest.current.travelMode)
     }
@@ -204,11 +205,11 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       map.addSource('reference-interior', { type: 'geojson', data: empty })
       map.addLayer({ id: 'reference-surfaces', type: 'fill-extrusion', source: 'reference-interior',
         filter: ['!=', ['get', 'kind'], 'wall'],
-        paint: { 'fill-extrusion-color': ['case', ['==', ['get', 'kind'], 'surface'], '#edf0ef', '#b6bec1'],
-          'fill-extrusion-opacity': .78, 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'] } })
+        paint: { 'fill-extrusion-color': ['case', ['==', ['get', 'kind'], 'surface'], '#faf8f1', '#d6e3e7'],
+          'fill-extrusion-opacity': 1, 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'] } })
       map.addLayer({ id: 'reference-walls', type: 'fill-extrusion', source: 'reference-interior',
         filter: ['==', ['get', 'kind'], 'wall'],
-        paint: { 'fill-extrusion-color': '#77838a', 'fill-extrusion-opacity': .8,
+        paint: { 'fill-extrusion-color': '#6d818b', 'fill-extrusion-opacity': 1,
           'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'] } })
       map.addSource('reference-guidance', { type: 'geojson', data: empty })
       map.addLayer({ id: 'reference-guidance-line', type: 'line', source: 'reference-guidance',
@@ -245,7 +246,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
             return
           }
           const place = reference.places.find((item) => item.id === hit?.properties.campusId)
-          if (place) latest.current.onSelect(place.id)
+          if (place && place.id !== latest.current.interiorId) latest.current.onSelect(place.id)
           return
         }
         const poi = map.queryRenderedFeatures(event.point, { layers: nativePoiIds })
@@ -307,13 +308,13 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     for (const id of ['campus-parking', 'campus-building-footprints', 'campus-selection', 'provider-selection', 'location-dot', 'location-accuracy']) {
       map.setLayoutProperty(id, 'visibility', walking ? 'none' : 'visible')
     }
-    map.setFilter('reference-selection', ['==', ['get', 'campusId'], selected ?? ''])
+    map.setFilter('reference-selection', ['==', ['get', 'campusId'], interiorId ? '' : selected ?? ''])
     for (const entry of markers.current) {
       const source = (walking ? reference.places : places).find((place) => place.id === entry.place.id)
-      if (source && entry.place.id !== interiorId) entry.marker.setLngLat(source.position)
+      if (source && !interiorId) entry.marker.setLngLat(source.position)
       else entry.button.style.setProperty('display', 'none')
     }
-    updateMarkerVisibility(map, markers.current.filter((entry) => entry.place.id !== interiorId && (walking ? reference.places : places).some((place) => place.id === entry.place.id)), selected, travelMode)
+    updateMarkerVisibility(map, markers.current.filter((entry) => !interiorId && (walking ? reference.places : places).some((place) => place.id === entry.place.id)), selected, travelMode)
   }, [selected, ready, travelMode, places, reference, interiorId])
 
   useEffect(() => {
@@ -321,12 +322,13 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     if (!map || !ready || loadedMap.current !== map) return
     map.setTransformCameraUpdate(null)
     if (activeMode.current !== travelMode) {
+      following.current = true
       map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })
       map.setMaxZoom(travelMode === 'walking' ? 24 : 22)
       if (travelMode === 'walking') {
         streetCamera.current = { center: map.getCenter().toArray(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }
         const camera = map.cameraForBounds(reference.mapBounds, { padding: 35 })
-        if (camera) map.jumpTo({ ...camera, pitch: 50, bearing: 0 })
+        if (camera) map.jumpTo({ ...camera, pitch: 0, bearing: 0 })
       } else if (streetCamera.current) map.jumpTo(streetCamera.current)
       activeMode.current = travelMode
     }
@@ -354,7 +356,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     if (!map || !ready || loadedMap.current !== map) return
     const changed = lastFocus.current.focus !== focus || lastFocus.current.resetKey !== resetKey
     const restoredStreet = lastFocus.current.mode !== travelMode && travelMode === 'driving' && !changed && !focus && !providerPlace
-    if (changed) setFollowing(false)
+    if (changed) following.current = true
     lastFocus.current = { focus, resetKey, mode: travelMode }
     if (restoredStreet) return
     const walking = travelMode === 'walking'
@@ -365,7 +367,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       offset: [0, map.getContainer().clientWidth < 680 ? -Math.min(map.getContainer().clientHeight * .2, 170) : 0],
     })
     else if (mobileHome) map.easeTo({ center: mobileHome.position, zoom: 16.2, duration: 500 })
-    else map.fitBounds(walking ? reference.mapBounds : campusBounds, { padding: walking ? 35 : campusPadding(map), duration: 500, bearing: 0, pitch: walking ? 50 : 0 })
+    else map.fitBounds(walking ? reference.mapBounds : campusBounds, { padding: walking ? 35 : campusPadding(map), duration: 500, bearing: 0, pitch: 0 })
     map.getSource<GeoJSONSource>('provider-selection')?.setData({ type: 'FeatureCollection', features: providerPlace
       ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: providerPlace.position } }] : [] })
   }, [focus, resetKey, ready, places, providerPlace, travelMode, reference])
@@ -379,8 +381,6 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     for (const [layer, kind] of [['reference-shells', 'shell'], ['reference-bands', 'band']]) {
       map.setFilter(layer, ['all', ['==', ['get', 'kind'], kind], ['!=', ['get', 'campusId'], id]])
     }
-    map.setPaintProperty('reference-surfaces', 'fill-extrusion-opacity', floorView === 'all' ? .42 : .94)
-    map.setPaintProperty('reference-walls', 'fill-extrusion-opacity', floorView === 'all' ? .65 : .86)
   }, [interior, floorView, ready, travelMode, resetKey])
 
   useEffect(() => {
@@ -389,7 +389,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     const activeRoom = travelMode === 'walking' && interior && typeof floorView === 'number' && room?.level === floorView ? room : undefined
     map.setPaintProperty('reference-surfaces', 'fill-extrusion-color', ['case',
       ['==', ['get', 'roomCode'], activeRoom?.code ?? ''], '#edbe64',
-      ['==', ['get', 'kind'], 'surface'], '#f7f8f6', '#c1c8c8'])
+      ['==', ['get', 'kind'], 'surface'], '#faf8f1', '#d6e3e7'])
     const shown = travelMode === 'walking' && interior && guidance && floorView === 1 ? guidance : null
     map.getSource<GeoJSONSource>('reference-guidance')?.setData({ type: 'FeatureCollection', features: shown
       ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: shown.points } }] : [] })
@@ -398,21 +398,34 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
   useEffect(() => {
     const map = instance.current
     if (!map || !ready || loadedMap.current !== map || travelMode !== 'walking' || !interior) return
+    const building = barrieBuildings.find((item) => item.id === interiorId)
+    if (!building) return
     const labels: Marker[] = []
-    const entries: { marker: Marker; element: HTMLElement; selected: boolean }[] = []
-    for (const item of planRooms.filter((item) => item.buildingId === interiorId && (floorView === item.level || floorView === 'all'))) {
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.className = 'campus-room-label'
-      button.textContent = item.code
-      button.setAttribute('aria-label', `${item.code} ${item.name}`)
-      button.setAttribute('aria-pressed', String(item.code === room?.code))
-      button.addEventListener('click', (event) => { event.stopPropagation(); latest.current.onRoomSelect(item.code) })
-      const marker = new Marker({ element: button }).setLngLat(campusFloorPoint(item.buildingId, item.level, item.point)).addTo(map)
+    const leaders = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    leaders.classList.add('campus-room-leaders')
+    leaders.setAttribute('aria-hidden', 'true')
+    map.getCanvasContainer().append(leaders)
+    const roomEntries: { marker: Marker; element: HTMLElement; line: SVGLineElement; selected: boolean }[] = []
+    const indexedRooms = planRooms.filter((item) => item.buildingId === interiorId && floorView === item.level)
+    for (const item of interiorId === 'F' ? indexedRooms : floorLabels) {
+      if (typeof floorView !== 'number' || !interiorId) continue
+      const indexed = indexedRooms.find((entry) => entry.code === item.code)
+      const element = document.createElement(indexed ? 'button' : 'span')
+      element.className = 'campus-room-label'
+      element.textContent = item.code
+      element.setAttribute('aria-label', `${item.code} ${indexed?.name ?? 'shown on source floor plan'}`)
+      if (element instanceof HTMLButtonElement) {
+        element.type = 'button'
+        element.setAttribute('aria-pressed', String(item.code === room?.code))
+        element.addEventListener('click', (event) => { event.stopPropagation(); latest.current.onRoomSelect(item.code) })
+      }
+      const marker = new Marker({ element }).setLngLat(campusFloorPoint(building.id, floorView, item.point)).addTo(map)
       labels.push(marker)
-      entries.push({ marker, element: button, selected: item.code === room?.code })
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+      leaders.append(line)
+      roomEntries.push({ marker, element, line, selected: item.code === room?.code })
     }
-    if (interiorId === 'F') for (const landmark of fSimpleFloor.landmarks) {
+    if (interiorId === 'F' && floorView === 1) for (const landmark of fSimpleFloor.landmarks) {
       const element = document.createElement('span')
       element.className = 'campus-floor-landmark'
       element.textContent = landmark.kind === 'washroom' ? 'WC' : 'Entrance'
@@ -420,7 +433,6 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       element.title = landmark.name
       const marker = new Marker({ element }).setLngLat(campusFloorPoint('F', 1, landmark.point)).addTo(map)
       labels.push(marker)
-      entries.push({ marker, element, selected: false })
     }
     if (guidance && floorView === 1) {
       const element = document.createElement('div')
@@ -430,25 +442,58 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       element.textContent = 'You'
       labels.push(new Marker({ element, anchor: 'bottom' }).setLngLat(guidance.steps[guidance.index].position).addTo(map))
     }
-    const update = () => {
-      for (const entry of entries) entry.element.style.display = entry.selected || map.getZoom() >= 21.3 ? '' : 'none'
+    const candidates: [number, number][] = [[0, 0]]
+    for (let x = -6; x <= 6; x++) for (let y = -6; y <= 6; y++) {
+      if (x || y) candidates.push([x * 18, y * 24])
     }
-    update()
-    map.on('move', update)
-    return () => { map.off('move', update); labels.forEach((marker) => marker.remove()) }
-  }, [interior, interiorId, floorView, room, guidance, ready, travelMode])
+    candidates.sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
+    roomEntries.sort((a, b) => Number(b.selected) - Number(a.selected))
+    const layout = () => {
+      const width = map.getContainer().clientWidth, height = map.getContainer().clientHeight
+      const occupied: { x: number; y: number; width: number; height: number }[] = []
+      const entries = roomEntries.map((entry) => ({ ...entry, width: entry.element.offsetWidth, height: entry.element.offsetHeight }))
+      if (guidance) {
+        const position = map.project(guidance.steps[guidance.index].position)
+        occupied.push({ x: position.x, y: position.y - 22, width: 42, height: 48 })
+      }
+      for (const entry of entries) {
+        const anchor = map.project(entry.marker.getLngLat())
+        const box = { width: entry.width, height: entry.height }
+        let offset: [number, number] = [0, 0]
+        if (anchor.x >= 0 && anchor.x <= width && anchor.y >= 0 && anchor.y <= height) {
+          const match = candidates.find(([dx, dy]) => {
+            const x = anchor.x + dx, y = anchor.y + dy
+            return x - box.width / 2 >= 4 && x + box.width / 2 <= width - 4
+              && y - box.height / 2 >= insets.top && y + box.height / 2 <= height - insets.bottom
+              && !occupied.some((other) => Math.abs(x - other.x) < (box.width + other.width) / 2 + 3
+                && Math.abs(y - other.y) < (box.height + other.height) / 2 + 3)
+          })
+          if (match) offset = match
+          occupied.push({ ...box, x: anchor.x + offset[0], y: anchor.y + offset[1] })
+        }
+        entry.marker.setOffset(offset)
+        entry.line.setAttribute('x1', String(anchor.x))
+        entry.line.setAttribute('y1', String(anchor.y))
+        entry.line.setAttribute('x2', String(anchor.x + offset[0]))
+        entry.line.setAttribute('y2', String(anchor.y + offset[1]))
+      }
+    }
+    layout()
+    map.on('move', layout)
+    return () => { map.off('move', layout); labels.forEach((marker) => marker.remove()); leaders.remove() }
+  }, [interior, interiorId, floorView, floorLabels, room, guidance, ready, travelMode, insets])
 
   useEffect(() => {
     const map = instance.current
     const place = reference.places.find((item) => item.id === selected)
-    if (!map || !ready || travelMode !== 'walking' || !selectedService || !place) return
+    if (!map || !ready || travelMode !== 'walking' || interior || !selectedService || !place) return
     const element = document.createElement('div')
     element.className = 'campus-service-label'
     element.textContent = `${selectedService.name} / Building ${selected} only`
     element.title = 'Service-to-building assignment from the campus directory. Floor and exact position not mapped.'
     const marker = new Marker({ element }).setLngLat(place.position).addTo(map)
     return () => { marker.remove() }
-  }, [ready, travelMode, selectedService, selected, reference])
+  }, [ready, travelMode, interior, selectedService, selected, reference])
 
   useEffect(() => {
     const map = instance.current
@@ -457,12 +502,10 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       map.stop()
       map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })
       const phone = map.getContainer().clientWidth < 680
-      const height = map.getContainer().clientHeight
-      const padding = phone ? { top: Math.min(180, height * .25), bottom: Math.min(390, height * .48), left: 35, right: 35 }
-        : { top: 105, bottom: 155, left: 55, right: Math.min(380, map.getContainer().clientWidth * .45) }
+      const padding = insets
       const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 550
       if (campusCamera === 'overview') {
-        map.fitBounds(reference.mapBounds, { padding: 45, bearing: 0, pitch: 50, duration })
+        map.fitBounds(reference.mapBounds, { padding, bearing: 0, pitch: 0, duration })
         return
       }
       if (campusCamera === 'follow' && guidance && interior && floorView === 1) {
@@ -487,7 +530,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     frame()
     map.on('resize', frame)
     return () => { map.off('resize', frame) }
-  }, [interior, floorView, room, guidance, campusCamera, cameraSnap, ready, travelMode, resetKey, reference])
+  }, [interior, floorView, room, guidance, campusCamera, cameraSnap, ready, travelMode, resetKey, reference, insets])
 
   useEffect(() => {
     const map = instance.current
@@ -498,8 +541,17 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [fix.longitude, fix.latitude] } },
     ] : [] }
     map.getSource<GeoJSONSource>('user-location')?.setData(data)
-    if (fix && following && travelMode === 'driving') map.easeTo({ center: [fix.longitude, fix.latitude], zoom: Math.max(map.getZoom(), 16.5), duration: 700 })
-  }, [location.fix, following, ready, travelMode])
+    if (fix && following.current && travelMode === 'driving') {
+      const position: [number, number] = [fix.longitude, fix.latitude]
+      const destination = providerPlace ?? places.find((place) => place.id === selected) ?? places.find((place) => place.id === 'C')
+      if (destination) {
+        const bounds = new LngLatBounds(position, position).extend(destination.position)
+        map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 })
+        map.fitBounds(bounds, { padding: insets,
+          maxZoom: 17, pitch: 0, bearing: 0, duration: 700 })
+      } else map.easeTo({ center: position, zoom: 16.5, duration: 700 })
+    }
+  }, [location.fix, ready, travelMode, selected, places, providerPlace, resetKey, insets])
 
   return <div className="geographic-map">
     <div ref={container} className="geographic-canvas" aria-label={travelMode === 'walking' ? '3D campus map' : 'Geographic campus map'} />
@@ -509,30 +561,10 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       <a href={sourceUrl} target="_blank" rel="noreferrer">Open source PDF</a>
     </div>}
     <div className="geo-location-controls">
-      {travelMode === 'walking' && <>
-        <button type="button" aria-pressed={campusCamera === 'top'} disabled={!ready} onClick={() => onCameraChange('top')}>Top-down</button>
-        <button type="button" aria-pressed={campusCamera === '3d'} disabled={!ready} onClick={() => onCameraChange('3d')}>3D buildings</button>
-        <button type="button" aria-label="Follow route camera" aria-pressed={campusCamera === 'follow'} disabled={!ready || !guidance || !interior} onClick={() => onCameraChange('follow')}>Follow route</button>
-        <button type="button" aria-pressed={campusCamera === 'overview'} disabled={!ready} onClick={() => onCameraChange('overview')}>Campus overview</button>
-      </>}
-      <button type="button" className="geo-locate" disabled={!ready || location.status === 'locating'} aria-pressed={following && location.status === 'tracking' && travelMode === 'driving'} onClick={() => {
-        if (travelMode === 'walking') onTravelModeChange('driving')
-        setFollowing(true)
-        if (!location.fix) location.start()
-      }}>{travelMode === 'walking' ? 'Location in Street View' : location.status === 'locating' ? 'Finding location...' : following && location.fix ? 'Following you' : location.fix ? 'Recenter on me' : 'Use my location'}</button>
-      {(location.status === 'locating' || location.status === 'tracking') && <button type="button" onClick={() => { location.stop(); setFollowing(false) }}>Stop location</button>}
-      {travelMode === 'driving' && <button type="button" onClick={() => {
-        setFollowing(false)
-        const map = instance.current
-        if (map) map.fitBounds(campusBounds, { padding: 35, bearing: 0, pitch: 0 })
-      }}>Show campus</button>}
-    </div>
-    <div className="geo-location-status" role={location.error ? 'alert' : 'status'}>
-      {location.error || (travelMode === 'walking' ? guidance ? `${guidance.roomCode} / Manual route preview, not live location.`
-        : `Schematic campus. ${location.status === 'tracking' ? 'GPS tracking continues in Street View; no GPS dot on this schematic.' : interiorId ? `Building ${interiorId} floors in place. Source alignment is approximate.` : 'Select a building to explore inside.'}`
-        : location.fix ? `Location accuracy: +/- ${Math.round(location.fix.accuracy)} m${location.fix.accuracy > 50 ? ' - weak signal; do not rely on it near entrances.' : '. Outdoor positioning only.'}`
-        : travelMode === 'driving' ? 'Parking & arrival. Driving directions unavailable.'
-          : 'Buildings & services. Walking directions unavailable.')}
+      {travelMode === 'walking' && interior && <button type="button" aria-label="Toggle overhead view" aria-pressed={campusCamera === 'top'} disabled={!ready}
+        onClick={() => onCameraChange(campusCamera === 'top' ? guidance ? 'follow' : '3d' : 'top')}>
+        {campusCamera === 'top' ? guidance ? 'Return to guidance' : '3D view' : 'Overhead'}
+      </button>}
     </div>
   </div>
 }

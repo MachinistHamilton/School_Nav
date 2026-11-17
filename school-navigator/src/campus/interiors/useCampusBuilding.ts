@@ -11,7 +11,7 @@ export function useCampusBuilding(id: BuildingCode | null, initialLevel?: number
   const [attempt, setAttempt] = useState(0)
   const [choice, setChoice] = useState<{ id: BuildingCode; initialLevel?: number; view: BuildingFloorView } | null>(null)
   const levels = id ? buildingPlanLevels[id] : undefined
-  const view = choice && choice.id === id && choice.initialLevel === initialLevel ? choice.view : initialLevel ?? 'all'
+  const view = choice && choice.id === id && choice.initialLevel === initialLevel ? choice.view : initialLevel ?? levels?.find((level) => level > 0) ?? 'exterior'
   const model = loaded?.id === id && loaded.status === 'ready' ? loaded.model : null
   const error = loaded?.id === id && loaded.status === 'error' ? loaded.error : ''
   useEffect(() => {
@@ -32,7 +32,8 @@ export function useCampusBuilding(id: BuildingCode | null, initialLevel?: number
     return () => controller.abort()
   }, [id, attempt])
   const geometry = useMemo(() => model && view !== 'exterior' ? campusBuildingInterior(model, view) : null, [model, view])
-  return { geometry, levels, view, error, loading: !!levels && !model && !error,
+  const labels = typeof view === 'number' ? model?.floors.find((floor) => floor.level === view)?.labels ?? [] : []
+  return { geometry, labels, levels, view, error, loading: !!levels && !model && !error,
     setView: (view: BuildingFloorView) => { if (id) setChoice({ id, initialLevel, view }) },
     resetView: () => setChoice(null),
     retry: () => { setLoaded(null); setAttempt((value) => value + 1) },

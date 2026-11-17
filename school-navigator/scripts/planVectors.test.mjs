@@ -5,6 +5,7 @@ import { buildingPlanLevels, parseInteriorBuilding, planRooms, fEntrances, class
 import { contains } from '../src/builder/geometry'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { campusBuildingInterior } from '../src/campus/interiors/campusBuildingModels'
+import { sourceRoomLabels } from './campusRoomLabels.mjs'
 
 describe('Source PDF vector conversion', () => {
   it('draws every pilot approach on the white corridor in the supplied F plan, not through shaded rooms', async () => {
@@ -38,8 +39,10 @@ describe('Source PDF vector conversion', () => {
       for (const floor of model.floors) {
         expect(floor.shapes.length).toBeGreaterThan(0)
         expect(floor.walls.length).toBeGreaterThan(0)
+        expect(floor.labels.length).toBeGreaterThan(0)
+        expect(floor.labels).toEqual(sourceRoomLabels(code, floor.level, floor.crop))
         const [x, y, w, h] = floor.crop
-        for (const point of [...floor.walls.flat(), ...floor.shapes.flatMap((shape) => shape.rings.flat())]) {
+        for (const point of [...floor.walls.flat(), ...floor.shapes.flatMap((shape) => shape.rings.flat()), ...floor.labels.map((label) => label.point)]) {
           expect(contains(point, [[x, y], [x + w, y], [x + w, y + h], [x, y + h]])).toBe(true)
         }
       }
@@ -47,6 +50,19 @@ describe('Source PDF vector conversion', () => {
     }
     expect(floors).toBe(23)
     expect(() => parseInteriorBuilding({}, 'B')).toThrow()
+  })
+  it('retains the printed room labels without guessing floors from digits or removing repeated labels', () => {
+    const c = parseInteriorBuilding(JSON.parse(readFileSync('public/campus-plans/C.json', 'utf8')), 'C')
+    expect(c.floors.filter((floor) => floor.labels.some((label) => label.code === 'C108')).map((floor) => floor.level)).toEqual([1, 2])
+    const m = parseInteriorBuilding(JSON.parse(readFileSync('public/campus-plans/M.json', 'utf8')), 'M')
+    expect(m.floors.find((floor) => floor.level === 3).labels.filter((label) => label.code === 'M324')).toHaveLength(2)
+    const a = parseInteriorBuilding(JSON.parse(readFileSync('public/campus-plans/A.json', 'utf8')), 'A')
+    expect(a.floors[0].labels.some((label) => label.code === 'A111/A110')).toBe(true)
+    const invalid = JSON.parse(readFileSync('public/campus-plans/J.json', 'utf8'))
+    invalid.floors[0].labels[0].point = [-1, -1]
+    expect(() => parseInteriorBuilding(invalid, 'J')).toThrow('invalid room label')
+    invalid.floors[0].labels[0] = { code: 'F114', point: [500, 1000] }
+    expect(() => parseInteriorBuilding(invalid, 'J')).toThrow('invalid room label')
   })
   it('registers all 23 real source floors as finite closed polygons with stable floor identities and elevations', () => {
     let floors = 0
