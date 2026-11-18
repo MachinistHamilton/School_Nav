@@ -4,8 +4,27 @@ import { floorRegistration, registerFloorPoint } from './floorRegistration'
 import { campusBuildingInterior, campusBuildingShells, floorElevation } from './campusBuildingModels'
 import { campusReference } from '../campusReference'
 import type { BuildingCode } from '../barrieCampus'
+import { campusFloorPoint } from './campusGuidance'
+import { fGeographicAnchors, fGeographicOutline, fGeographicPoint, fGeographicReference, geographicMetres } from './fGeographicPilot'
+import { contains, distance, project, sides } from '../../builder/geometry'
 
 describe('In-place campus buildings', () => {
+  it('registers F to the geographic facade without stretching or reflecting its plan', () => {
+    const source = floorRegistration('F', 1).source
+    source.forEach((point, index) => {
+      const mapped = fGeographicPoint(point)
+      expect(mapped[0]).toBeCloseTo(fGeographicAnchors[index][0], 9)
+      expect(mapped[1]).toBeCloseTo(fGeographicAnchors[index][1], 9)
+    })
+    const a = geographicMetres(fGeographicPoint([100, 450]))
+    const x = geographicMetres(fGeographicPoint([200, 450])), y = geographicMetres(fGeographicPoint([100, 550]))
+    expect(Math.hypot(x[0] - a[0], x[1] - a[1])).toBeCloseTo(Math.hypot(y[0] - a[0], y[1] - a[1]), 6)
+    expect((x[0] - a[0]) * (y[1] - a[1]) - (x[1] - a[1]) * (y[0] - a[0])).toBeGreaterThan(0)
+    expect(campusFloorPoint('F', 1, [832, 811])).toEqual(fGeographicPoint([832, 811]))
+    expect(fGeographicReference.footprints.features.map((feature) => feature.properties.campusId)).toEqual(['F'])
+    expect(campusFloorPoint('J', 1, [300, 1000])[0]).toBeGreaterThan(-1)
+  })
+
   it('aligns shared floor anchors without reflecting or stretching the source geometry', () => {
     for (const id of Object.keys(buildingPlanLevels) as BuildingCode[]) {
       let campusAnchors
@@ -73,6 +92,15 @@ describe('In-place campus buildings', () => {
     expect(rooms.every((feature) => feature.properties.roomCode && feature.properties.height - feature.properties.base < .2)).toBe(true)
     expect(walls.length).toBeGreaterThan(19)
     expect(walls.every((feature) => feature.properties.roomCode && feature.properties.height - feature.properties.base > 2)).toBe(true)
+    const thresholds = geometry.features.filter((feature) => feature.properties.kind === 'threshold')
+    expect(thresholds).toHaveLength(3)
+    expect(thresholds.some((feature) => feature.geometry.coordinates[0][0].join() === campusFloorPoint('F', 1, [823, 831]).join())).toBe(true)
+    const overshoot = rooms.flatMap((feature) => feature.geometry.coordinates[0].map(([x, y]) => {
+      const point = geographicMetres([x, y])
+      return contains(point, fGeographicOutline) ? 0
+        : Math.min(...sides(fGeographicOutline).map(([a, b]) => distance(point, project(a, b, point))))
+    }))
+    expect(Math.max(...overshoot)).toBeLessThan(6.5)
   })
 
   it('keeps long open partitions and clean room boundaries, omitting symbols and duplicate wall segments', () => {

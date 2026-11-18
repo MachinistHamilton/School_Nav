@@ -3,6 +3,14 @@ import type { Point2 } from '../../types/school'
 interface SimpleRoom { code: string; outline: Point2[] }
 interface SimpleLandmark { id: string; kind: 'entrance' | 'washroom'; name: string; point: Point2 }
 
+// Recesses visible on the corridor side of the supplied sheet. These are
+// display-only openings; current door use and access have not been checked.
+export const fThresholds: { code: string; left: number; right: number }[] = [
+  { code: 'F110', left: 581, right: 591 },
+  { code: 'F112', left: 744, right: 756 },
+  { code: 'F114', left: 823, right: 835 },
+]
+
 const rectangle = (x: number, y: number, right: number, bottom: number): Point2[] =>
   [[x, y], [right, y], [right, bottom], [x, bottom]]
 

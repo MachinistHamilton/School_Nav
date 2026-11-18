@@ -24,6 +24,7 @@ const referenceHeights: Partial<Record<CampusFeatureId, number>> = {
 }
 
 export interface CampusReferenceData {
+  geographic: boolean
   bounds: [LngLat, LngLat]
   mapBounds: [LngLat, LngLat]
   corners: [LngLat, LngLat, LngLat, LngLat]
@@ -35,6 +36,7 @@ const items = [...barrieBuildings, ...campusLandmarks]
 const buildingPoints = items.flatMap((item) => item.polygon ?? [])
 const buildingX = buildingPoints.map(([x]) => x), buildingY = buildingPoints.map(([, y]) => y)
 export const campusReference: CampusReferenceData = {
+  geographic: false,
   bounds: [rasterPoint([0, height]), rasterPoint([width, 0])],
   mapBounds: [
     referencePoint([Math.min(...buildingX) - 40, Math.max(...buildingY) + 40]),

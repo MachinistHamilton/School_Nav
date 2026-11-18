@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { barrieBuildings, campusLandmarks, campusPlaces, campusSource, searchCampus, type CampusFeatureId, type CampusCategory, type CampusPlace } from './barrieCampus'
-import { campusLocationZone, geographicFootprints, geographicPlaces, parkingArea, campusBuildingPoiNames } from './campusGeography'
-import { useCampusLocation } from './useCampusLocation'
+import { geographicFootprints, geographicPlaces, parkingArea, campusBuildingPoiNames } from './campusGeography'
 import { campusReference } from './campusReference'
+import { fGeographicReference } from './interiors/fGeographicPilot'
 import { buildingPlanLevels, findPlanRoom, findPlanRooms, floorLabel } from './interiors/interiorPlans'
-import { campusFloorPoint, guidanceSteps, type CampusCamera, type CampusGuidance } from './interiors/campusGuidance'
+import { fRouteStripe, geographicGuidanceSteps, type CampusCamera, type CampusGuidance } from './interiors/campusGuidance'
 import { useCampusBuilding } from './interiors/useCampusBuilding'
-import type { CampusViewMode, ProviderPlace } from './campusMapPresentation'
+import type { ProviderPlace } from './campusMapPresentation'
 import { campusDestinationUrl, readCampusDestination } from './campusLinks'
 import CampusLocationPicker from './CampusLocationPicker'
 import { destinationLocation, planCampusJourney, type CampusLocationChoice } from './campusLocations'
@@ -51,11 +51,7 @@ export default function CampusExplorer() {
   const [roomCode, setRoomCode] = useState<string | null>(initialDestination.roomCode)
   const [roomLevel, setRoomLevel] = useState<number | undefined>(initialDestination.roomLevel)
   const [origin, setOrigin] = useState<CampusLocationChoice | null>(null)
-  const [focus, setFocus] = useState<CampusFeatureId | null>(selected)
-  const [viewPreference, setViewPreference] = useState<'automatic' | CampusViewMode>('automatic')
-  const locationState = useCampusLocation()
-  const travelMode: CampusViewMode = viewPreference === 'automatic'
-    ? locationState.zone === 'off-campus' ? 'driving' : 'walking' : viewPreference
+  const [focus, setFocus] = useState<CampusFeatureId | null>(initialDestination.selected)
   const [providerPlace, setProviderPlace] = useState<ProviderPlace | null>(null)
   const [resultsOpen, setResultsOpen] = useState(false)
   const [cameraKey, setCameraKey] = useState(0)
@@ -72,61 +68,112 @@ export default function CampusExplorer() {
   const building = barrieBuildings.find((item) => item.id === selected)
   const landmark = campusLandmarks.find((item) => item.id === selected)
   const geographicLocation = geographicPlaces.find((item) => item.id === selected)
+  const geographicScene = !selected || selected === 'F'
+    || !!landmark && !!geographicLocation || !!providerPlace
   const place = campusPlaces.find((item) => item.id === placeId)
   const found = searchCampus(query, category)
   const foundPlanRoom = findPlanRoom(found.room?.code ?? '')
   const selectedPlanRoom = findPlanRoom(roomCode ?? '', roomLevel)
-  const destination = destinationLocation(selected, placeId, roomCode, roomLevel)
+  const destination = useMemo(() => destinationLocation(selected, placeId, roomCode, roomLevel), [selected, placeId, roomCode, roomLevel])
   const journey = useMemo(() => planCampusJourney(origin, destination), [origin, destination])
-  const buildingModel = useCampusBuilding(!workspace && travelMode === 'walking' ? building?.id ?? null : null, selectedPlanRoom?.level)
-  const approach = journey.status === 'ready' && selectedPlanRoom && buildingModel.view === selectedPlanRoom.level ? journey.route : null
-  const guidance = useMemo<CampusGuidance | null>(() => approach?.status === 'found' && selectedPlanRoom
-    ? { roomCode: selectedPlanRoom.code, points: approach.points.map((point) => campusFloorPoint(selectedPlanRoom.buildingId, selectedPlanRoom.level, point)),
-      steps: guidanceSteps(approach), index: stepIndex } : null, [approach, selectedPlanRoom, stepIndex])
-  const drivingBrowse = travelMode === 'driving' && !query && category === 'All places' && section === 'explore'
-  const campusBrowse = travelMode === 'walking' && !query && category === 'All places' && section === 'explore'
-  const places = found.places.filter((item) => (section !== 'saved' || bookmarks.includes(item.id)) && (!drivingBrowse || item.id === 'parking'))
+  const routeNeedsFloor = journey.status === 'ready' && (!!origin?.room || !!origin?.startId || !!selectedPlanRoom)
+  const buildingModel = useCampusBuilding(!workspace ? building?.id ?? (routeNeedsFloor ? 'F' : null) : null, selectedPlanRoom?.level)
+  const guidance = useMemo<CampusGuidance | null>(() => journey.status === 'ready'
+    && (!routeNeedsFloor || buildingModel.view === 1)
+    ? { roomCode: journey.to, points: journey.points, floorStripe: fRouteStripe(journey.points),
+      steps: geographicGuidanceSteps(journey.points), index: stepIndex } : null, [journey, routeNeedsFloor, buildingModel.view, stepIndex])
+  const campusBrowse = !query && category === 'All places' && section === 'explore'
+  const places = found.places.filter((item) => section !== 'saved' || bookmarks.includes(item.id))
   const buildingResults = section === 'saved' ? [] : found.buildings
-  const landmarkResults = drivingBrowse ? found.landmarks.filter((item) => item.kind === 'Parking')
-    : section === 'saved' ? [] : !query ? (campusBrowse || category === 'Facilities'
-      ? found.landmarks.filter((item) => item.kind === 'Campus landmark') : []) : found.landmarks
+  const landmarkResults = section === 'saved' ? [] : !query ? (campusBrowse || category === 'Facilities'
+      ? found.landmarks.filter((item) => item.kind === 'Campus landmark' || item.kind === 'Parking') : []) : found.landmarks
   const buildingPlaces = building ? campusPlaces.filter((item) => item.buildings.includes(building.id)) : []
-  const viewName = travelMode === 'driving' ? 'Street View' : 'Campus View'
-  const uncertainLocation = locationState.fix && !campusLocationZone(locationState.fix)
-  const journeyTitle = viewPreference !== 'automatic' ? `Browsing ${viewName}`
-    : locationState.fix && !uncertainLocation ? `${locationState.zone === 'off-campus' ? 'Off campus' : 'On campus'} / ${viewName}`
-      : `${viewName} / ${locationState.status === 'locating' ? 'Finding your location' : 'Location not confirmed'}`
-  const journeyMessage = locationState.error ? `${locationState.error} Keeping ${viewName}.`
-    : viewPreference !== 'automatic' ? 'Automatic switching is paused while you browse.'
-      : locationState.status === 'locating' ? 'Waiting for a reliable location before choosing your view.'
-        : !locationState.fix ? 'Choose From to set your starting position, or enable location for automatic map switching.'
-          : uncertainLocation ? `${locationState.fix.accuracy > 50 ? 'GPS is too imprecise' : 'Near the campus boundary'}. Keeping ${viewName} until your location is clearer.`
-            : travelMode === 'driving' ? 'Road directions open in Google Maps. Campus View takes over when you arrive.'
-              : 'Campus View selected automatically. GPS cannot identify your room or floor.'
-  const journeySummary = `${travelMode === 'driving' ? 'Street' : 'Campus'} / ${origin && travelMode === 'walking' ? 'Manual start' : viewPreference !== 'automatic' ? 'Browsing'
-    : locationState.error ? 'Location unavailable' : locationState.status === 'locating' ? 'Locating...'
-      : !locationState.fix ? 'Location off' : uncertainLocation ? 'GPS uncertain' : locationState.zone === 'off-campus' ? 'Off campus' : 'On campus'}`
+  const distanceText = (metres: number) => `${metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toFixed(1)} km`}, about ${Math.max(1, Math.round(metres / 80))} min`
+  const following = !!guidance && campusCamera === 'follow'
+  const needsLevelOne = journey.status === 'ready' && routeNeedsFloor && buildingModel.view !== 1
+  const routeHeadline = providerPlace ? providerPlace.name
+    : !origin ? 'Choose where you are starting in From, for example the parking lot you are in.'
+      : !destination ? 'Now choose where you are going in To.'
+        : journey.status !== 'ready' ? journey.message
+          : needsLevelOne ? 'Choose Level 1 in the floor menu to see the complete route.'
+            : following && guidance ? stepIndex === guidance.steps.length - 1 ? `Preview ends at ${guidance.roomCode}.`
+              : stepIndex === 0 ? `Start at: ${journey.from}.` : 'Continue along the highlighted route.'
+              : `Walk ${distanceText(journey.metres)}`
+  const renderDestinationInfo = () => building ? <>
+    <div className="detail-kicker"><span className="detail-building">{building.id}</span><span>{roomCode ?? place?.name ?? `Building ${building.id}`}<small>{place ? `Building ${building.id}` : building.shortName}</small></span></div>
+    <p className="detail-building-name">{building.name}</p>
+    <p className="interior-plan-status">{buildingModel.view === 'exterior' ? 'Exterior only' : buildingModel.view === 'all'
+      ? 'Above-ground floors stacked; select one floor to see its room numbers.'
+      : `${floorLabel(Number(buildingModel.view))}${buildingModel.view === 0 ? ' cutaway (raised for viewing)' : ''} / ${buildingModel.labels.length} source room labels. Approximate alignment & heights.`}</p>
+    {roomCode && !guidance && <p className="room-search-note">{selectedPlanRoom
+      ? `${roomCode} is shown on ${floorLabel(selectedPlanRoom.level)} of the supplied plan. Current access and the final doorway are not field-verified.`
+      : `Building only. Room ${roomCode}, its floor and its entrance are not verified. Check the room code on your timetable or ask campus staff.`}</p>}
+    {place && <div className="selected-campus-service"><strong>{place.name}</strong>
+      <p>Building {building.id} / Floor and exact position not mapped.</p>
+      {place.buildings.length > 1 && <div className="multiple-locations">{place.buildings.map((id) =>
+        <button type="button" key={id} aria-pressed={selected === id} onClick={() => selectFeature(id, place.id)}>Building {id}</button>)}</div>}
+    </div>}
+    <div className="detail-actions"><button type="button" className="campus-primary" onClick={() => {
+      setFocus(building.id); setCameraKey((value) => value + 1)
+    }}><Icon name="pin" /> Show on map</button>
+      <button type="button" className="campus-secondary" onClick={() => void shareLocation()}>Copy link</button></div>
+    {copyStatus && <p role="status" className="campus-notice">{copyStatus}</p>}
+    {buildingPlanLevels[building.id]
+      ? <a className="campus-plan-reference" href={`${import.meta.env.BASE_URL}campus-plans/${building.id}.pdf`} target="_blank" rel="noreferrer">Source floor plans (PDF reference)</a>
+      : <p className="interior-plan-status">Building B floor plan not supplied. Interior mapping is unavailable.</p>}
+    <div className="building-services"><h3>In this building</h3><div>
+      {buildingPlaces.filter((item) => item.id !== placeId).map((item) => <button type="button" key={item.id} onClick={() => selectFeature(building.id, item.id)}>{item.name}<Icon name="arrow" /></button>)}
+      {buildingPlaces.filter((item) => item.id !== placeId).length === 0 && <p>No other services are listed in the source directory.</p>}
+    </div></div>
+    <p className="route-availability-note">Walking routes use mapped sidewalks and parking aisles outdoors, plus Building F’s plan indoors. Access is not field-verified.</p>
+  </> : landmark ? <>
+    <div className="detail-kicker">{landmark.kind} / Source-marked</div>
+    <p className="detail-building-name">{landmark.description}</p>
+    {!geographicLocation && <p className="route-availability-note">Source-only marker: its geographic location and access have not been verified. Do not use it as a GPS destination.</p>}
+    <div className="detail-actions">{geographicLocation
+      ? <button type="button" className="campus-primary" onClick={() => {
+        setFocus(landmark.id); setCameraKey((value) => value + 1)
+      }}><Icon name="pin" /> Show on map</button>
+      : <a className="campus-primary" href={campusSource.url} target="_blank" rel="noreferrer">View original map &amp; legend</a>}
+      <button type="button" className="campus-secondary" onClick={() => void shareLocation()}>Copy link</button></div>
+    {copyStatus && <p role="status" className="campus-notice">{copyStatus}</p>}
+  </> : providerPlace ? <>
+    <div className="detail-kicker">OpenStreetMap place</div>
+    <p className="detail-building-name">Provider map information. This place is not linked to a verified campus service record. Current opening hours and access are not verified.</p>
+    <button type="button" className="campus-primary" onClick={() => setCameraKey((value) => value + 1)}><Icon name="pin" /> Show on map</button>
+  </> : null
+  const renderRoutePanel = () => (destination || providerPlace || origin) && <section className="route-summary" aria-label="Route">
+    <p className="route-headline" role="status">{routeHeadline}</p>
+    {building && buildingModel.loading && <p className="route-note" role="status">Loading Building {building.id} interior...</p>}
+    {building && buildingModel.error && <div role="alert" className="route-note"><p>{buildingModel.error}</p><button type="button" onClick={buildingModel.retry}>Retry building interior</button></div>}
+    {roomCode && !selectedPlanRoom && <p className="route-note" role="status">{findPlanRooms(roomCode).length
+      ? `${roomCode} appears on more than one floor. Choose the correct floor in To.`
+      : `${roomCode} is not listed on the supplied plans. Choose a known room or building in To.`}</p>}
+    {renderDestinationInfo() && <details className="route-more" key={`${selected}:${placeId}:${roomCode}:${providerPlace?.name}`}>
+      <summary>Destination details</summary>{renderDestinationInfo()}</details>}
+  </section>
 
   useEffect(() => {
     const stage = mapStage.current
     if (!stage) return
-    const journey = stage.querySelector('.journey-status')
-    const card = stage.querySelector('.campus-detail')
-    const search = stage.closest('.campus-app')?.querySelector('.campus-route-inputs')
+    const app = stage.closest('.campus-app')
+    const search = app?.querySelector('.campus-route-inputs')
+    const chips = app?.querySelector('.directory-toggle')
     const measure = () => {
       const bounds = stage.getBoundingClientRect()
       const phone = window.matchMedia('(max-width: 680px)').matches
-      const top = Math.max(25, ...[journey, phone ? search : null].flatMap((element) =>
+      // The phone's From/To panel flows above the map; map controls sit just under it.
+      stage.style.setProperty('--top-stack', `${phone && search ? search.getBoundingClientRect().bottom - bounds.top + 6 : 16}px`)
+      const top = Math.max(25, ...[phone ? search : null, phone ? chips : null].flatMap((element) =>
         element ? [element.getBoundingClientRect().bottom - bounds.top + 12] : []))
-      const next = { top, bottom: phone && card ? bounds.bottom - card.getBoundingClientRect().top + 16 : 75,
-        left: 25, right: !phone && card ? Math.min(card.getBoundingClientRect().width + 40, bounds.width * .45) : 55 }
+      const next = { top, bottom: 75, left: 25, right: 55 }
       setMapInsets((previous) => Object.keys(next).every((key) => previous[key as keyof typeof next] === next[key as keyof typeof next]) ? previous : next)
     }
     const observer = new ResizeObserver(measure)
-    for (const element of [stage, journey, card, search]) if (element) observer.observe(element)
+    for (const element of [stage, search, chips]) if (element) observer.observe(element)
     measure()
     return () => observer.disconnect()
-  }, [workspace, selected, roomCode, placeId, providerPlace, travelMode])
+  }, [workspace, selected, roomCode, placeId, providerPlace, origin, journey.status])
 
   function selectFeature(id: CampusFeatureId, nextPlace: string | null = null, nextRoom: string | null = null, nextLevel?: number) {
     buildingModel.resetView()
@@ -147,23 +194,31 @@ export default function CampusExplorer() {
   }
   function selectOrigin(location: CampusLocationChoice) {
     setOrigin(location); setStepIndex(0)
-    setViewPreference('walking'); setCampusCamera('top')
+    setCampusCamera('top')
     if (selectedPlanRoom) buildingModel.setView(selectedPlanRoom.level)
     setResultsOpen(false)
   }
   function selectDestination(location: CampusLocationChoice) {
     selectFeature(location.featureId, location.placeId ?? null, location.room?.code ?? null, location.room?.level)
-    if (origin) setViewPreference('walking')
     setCampusCamera('top')
+  }
+  function chooseMapPlace(id: CampusFeatureId, serviceId?: string) {
+    if (id.startsWith('parking-')) {
+      const parking = destinationLocation(id, null, null)
+      if (parking) {
+        selectOrigin(parking)
+        if (!selected) {
+          setFocus(id)
+          setCameraKey((value) => value + 1)
+        }
+        return
+      }
+    }
+    selectFeature(id, serviceId)
   }
   function clearDestination() {
     setSelected(null); setPlaceId(null); setRoomCode(null); setRoomLevel(undefined); setFocus(null)
     setStepIndex(0); setCampusCamera('top')
-  }
-  function changeView(mode: CampusViewMode) {
-    setViewPreference(mode)
-    if (campusCamera === 'follow') setCampusCamera('top')
-    if (!query) setCategory('All places')
   }
   function snapCamera(camera: CampusCamera) {
     setCampusCamera(camera)
@@ -222,7 +277,7 @@ export default function CampusExplorer() {
     <Suspense fallback={<p role="status">Loading map tools...</p>}><MapWorkspace /></Suspense>
   </div>
 
-  return <><div className={`campus-app geographic-experience${drivingBrowse ? ' arrival-browse' : ''}${resultsOpen || section === 'about' ? ' directory-open' : ''}`}>
+  return <><div className={`campus-app geographic-experience${resultsOpen || section === 'about' ? ' directory-open' : ''}`}>
     <nav className="campus-rail" aria-label="Main navigation">
       <a className="campus-monogram" href="#" onClick={(event) => { event.preventDefault(); setSection('explore'); setQuery(''); setCategory('All places') }} aria-label="Campus home">n<span>.</span></a>
       <div className="rail-links">
@@ -233,27 +288,26 @@ export default function CampusExplorer() {
     </nav>
     <aside className="campus-directory" aria-label="Campus directory">
       <header className="directory-header">
-        <h1>{section === 'saved' ? 'Saved places' : section === 'about' ? 'Map information' : travelMode === 'driving' ? 'Parking & arrival' : 'Explore buildings'}</h1>
+        <h1>{section === 'saved' ? 'Saved places' : section === 'about' ? 'Map information' : 'Find your way'}</h1>
       </header>
       {storageError && <p className="campus-notice error" role="alert">{storageError}</p>}
       {section === 'about' ? <div className="campus-about">
         <span className="small-heading">ABOUT THIS EXPERIENCE</span>
         <h2>Barrie, made easier to explore.</h2>
-        <p>Choose From and To using parking lots, buildings, services or source-plan rooms. Select a service branch or floor when more than one matches. A manual start selects Campus View without requesting GPS. With location enabled and Auto view selected, the app selects Street View off campus and Campus View on campus. Unclear GPS retains the previous view. Road directions open in Google Maps; choose either map using the Map display dropdown.</p>
+        <p>Choose where you are starting in From and where you are going in To, using parking lots, buildings, services or source-plan rooms. The app shows the walking route, its distance and an approximate time. It does not use GPS or phone location, and it does not give driving directions; the map is limited to the campus area.</p>
         <p>Campus View keeps one 3D scene. Top-down and 3D building cameras inspect the same floors; Follow route moves a chosen marker through the reviewed F corridor using Back/Next controls. This is a route preview, not live indoor positioning. Internal doors and stair/lift connections are not confirmed. Other interiors retain source-based previews. Ten supplied sheets contain 23 floor layouts; Building B has no supplied plan. Level 0 means Basement: it is excluded from above-ground models and shown separately as a raised cutaway when selected. Position, scale and heights are approximations, not a surveyed reconstruction.</p>
-        <p>GPS is shown in Street View only. The original campus drawing is schematic, not geographically aligned. Tracking can continue while you explore Campus View or an interior, but no GPS dot is placed on these drawings.</p>
+        <p>Building F is the geographic overlay pilot: its existing floor is aligned to an OpenStreetMap facade using a shape-preserving transform. Streets, parking and surrounding provider buildings remain visible; only the provider F polygon is replaced. Alignment and heights are approximate, not surveyed. Other building interiors retain their existing schematic previews.</p>
         <h3>What you can rely on here</h3>
         <p>Building letters and service-to-building assignments follow the supplied directory. Its date and current accuracy have not been confirmed.</p>
         <h3>What is not ready yet</h3>
-        <p>All supplied floors have searchable room labels. F retains 19 detailed room areas and 11 reviewed corridor positions. Routes calculate from the two reviewed inside-corridor starts or between those room-side corridor positions. They stop alongside rooms, not through confirmed doors. Other buildings and services still need connected paths, exact service floors and doorway review. Missing connections are explained instead of drawing a straight line through buildings. No cross-floor, accessible or emergency routes are claimed.</p>
-        <p>Phone location requires HTTPS and browser permission. An existing grant resumes location automatically; otherwise use Enable location. Stop location using the Stop location button. Coordinates and manually chosen starting positions are not saved or submitted by this app; the online map provider receives requests for the area in view. Opening road directions shares a campus destination, not this app's GPS readings. In-app road turn-by-turn guidance and offline navigation are not available yet.</p>
-        {locationState.error && <p role="alert">{locationState.error}</p>}
+        <p>All supplied floors have searchable room labels. Walking routes now follow mapped OpenStreetMap sidewalks, paths and parking aisles from any of the 14 campus lots to Building F's south entrance and, indoors, to F110, F112 and F114. A route starts at the middle of the lot you choose and appears only when both ends connect. Other buildings, services and rooms do not have mapped entrances yet. The entrance and room thresholds come from the source plans and the paths from community map data; neither is field-verified. No cross-floor, accessible or emergency routes are claimed.</p>
+        <p>Your starting point is whatever you choose in From; it is not saved or sent anywhere. The online map provider receives requests for the area in view. Live location, driving directions and offline navigation are outside this app's scope.</p>
         <h3>Where AI fits</h3>
         <p>This initial model was source-interpreted during development. There is no live AI extraction service connected. Future generation should propose structured geometry for review, not invent a campus.</p>
         <a className="source-link" href={campusSource.url} target="_blank" rel="noreferrer">Open original campus PDF <Icon name="arrow" /></a>
         <h3>Build a map</h3>
         <p>The existing builder can create a schematic map without a floor-plan upload. It is a separate, browser-local workspace, not a way to publish changes to this campus. Rooms and connections still need checking in the real building.</p>
-        <button type="button" className="quiet-tool" onClick={() => { locationState.stop(); setWorkspace(true) }}>Open map builder</button>
+        <button type="button" className="quiet-tool" onClick={() => setWorkspace(true)}>Open map builder</button>
       </div> : <>
         <div className="campus-route-inputs">
           <CampusLocationPicker label="From" value={origin} onSelect={selectOrigin} onClear={() => {
@@ -261,12 +315,15 @@ export default function CampusExplorer() {
           }} onOpen={() => setResultsOpen(false)} />
           <CampusLocationPicker label="To" value={destination} onSelect={selectDestination} onClear={clearDestination}
             onOpen={() => setResultsOpen(false)} />
-          {resultsOpen && <button type="button" className="route-browse-close" onClick={() => setResultsOpen(false)}>Back to map</button>}
+          {renderRoutePanel()}
         </div>
-        {!drivingBrowse && <div className="campus-filters" aria-label="Filter destinations">{categories.map((item) => <button type="button" key={item}
-          aria-pressed={category === item} onClick={() => { setCategory(item); setResultsOpen(true) }}>{item}</button>)}</div>}
-        <div className="directory-results">
-          <div className="results-heading"><span className="small-heading">{query ? 'SEARCH RESULTS' : section === 'saved' ? 'SAVED FOR LATER' : drivingBrowse ? 'CAMPUS PARKING' : campusBrowse ? 'BUILDINGS & LANDMARKS' : 'CAMPUS SERVICES'}</span><span>{places.length + landmarkResults.length + (query || campusBrowse ? buildingResults.length : 0)}</span></div>
+        <button type="button" className="directory-toggle" aria-expanded={resultsOpen} aria-controls="campus-directory-results"
+          aria-label={section === 'saved' ? 'Saved places' : 'Buildings & landmarks'}
+          onClick={() => setResultsOpen(!resultsOpen)}><span className="label-long">{section === 'saved' ? 'Saved places' : 'Buildings & landmarks'}</span>
+          <span className="label-short">{section === 'saved' ? 'Saved' : 'Places'}</span></button>
+        <div className="directory-results" id="campus-directory-results" hidden={!resultsOpen}>
+        <div className="campus-filters" aria-label="Filter destinations">{categories.map((item) => <button type="button" key={item}
+          aria-pressed={category === item} onClick={() => setCategory(item)}>{item}</button>)}</div>
           {found.room && <div className="room-search-note" role="status">
             <strong>{foundPlanRoom ? `${foundPlanRoom.code} is shown on the supplied plan` : `Room ${found.room.code} is not mapped`}</strong>
             <p>{foundPlanRoom ? `Building ${foundPlanRoom.buildingId}, ${floorLabel(foundPlanRoom.level)}. Open its floor view. Current room use and access are not field-verified.` : found.room.buildingId
@@ -280,7 +337,7 @@ export default function CampusExplorer() {
           }}>
             <span className="building-chip" style={{ background: item.color }}>{item.id}</span><span><strong>{foundPlanRoom ? `Open ${foundPlanRoom.code} / Level ${foundPlanRoom.level}` : found.room ? `View Building ${item.id} only` : geographicPlaces.find((place) => place.id === item.id)?.subtitle ?? item.shortName}</strong><small>{foundPlanRoom ? foundPlanRoom.name : found.room ? 'Room location not verified' : `Building ${item.id}`}</small></span><Icon name="arrow" />
           </button>)}
-          {landmarkResults.map((item) => <button type="button" key={item.id} className="place-result" onClick={() => selectFeature(item.id)}>
+          {landmarkResults.map((item) => <button type="button" key={item.id} className="place-result" onClick={() => chooseMapPlace(item.id)}>
             <span className="place-symbol"><Icon name="pin" /></span><span><strong>{item.name}</strong><small>{item.kind} / Source-marked</small></span>
           </button>)}
           {places.map((item) => <div key={item.id} className={`place-row${placeId === item.id ? ' chosen' : ''}`}>
@@ -296,7 +353,7 @@ export default function CampusExplorer() {
             <p>Try a building letter or service name, or use To to find a source-plan room.</p><button type="button" onClick={() => { setQuery(''); setCategory('All places') }}>Clear filters</button></div>}
         </div>
       </>}
-      <footer className="directory-footer"><Icon name="info" /><span>{viewPreference === 'automatic' ? 'Location-led journey' : 'Browsing the map'}<br /><strong>{travelMode === 'driving' ? 'Road directions via Google Maps' : 'Indoor guidance is a source-based pilot'}</strong></span></footer>
+      <footer className="directory-footer"><Icon name="info" /><span>Indoor guidance is a source-based pilot</span></footer>
     </aside>
     <main className="campus-stage">
       <header className="map-topbar">
@@ -306,127 +363,37 @@ export default function CampusExplorer() {
         <div className="campus-map-canvas" aria-label="Barrie campus map">
           <Suspense fallback={<div className="campus-map-error" role="status">Loading campus map...</div>}>
             <GeographicCampusMap footprints={geographicFootprints} places={geographicPlaces} selected={selected} focus={focus} resetKey={cameraKey}
-              parkingArea={parkingArea} buildingPoiNames={campusBuildingPoiNames} services={campusPlaces} providerPlace={providerPlace} onProviderSelect={selectProviderPlace} location={locationState}
-              reference={campusReference} travelMode={travelMode} sourceUrl={campusSource.url} onSelect={(id, serviceId) => selectFeature(id, serviceId)}
+              parkingArea={parkingArea} buildingPoiNames={campusBuildingPoiNames} services={campusPlaces} providerPlace={providerPlace} onProviderSelect={selectProviderPlace}
+              reference={geographicScene ? fGeographicReference : campusReference} sourceUrl={campusSource.url} onSelect={chooseMapPlace}
               interior={buildingModel.geometry} floorView={buildingModel.view}
               floorLabels={buildingModel.labels} insets={mapInsets}
               campusCamera={campusCamera} cameraSnap={cameraSnap}
-              room={selectedPlanRoom} guidance={guidance} onRoomSelect={chooseRoom} selectedService={place} />
+              room={selectedPlanRoom} guidance={guidance}               onRoomSelect={(code) => {
+                if (building) chooseRoom(code)
+                else {
+                  const target = findPlanRoom(code, 1)
+                  if (target) selectFeature(target.buildingId, null, target.code, target.level)
+                }
+              }} selectedService={place} />
           </Suspense>
         </div>
-        <div className="journey-status compact-journey" aria-label="Your journey" title={origin ? 'Starting position selected by you, not inferred from GPS.' : `${journeyTitle}. ${journeyMessage}`}>
-          <span role={!origin && locationState.error ? 'alert' : 'status'}>{journeySummary}</span>
-          {!origin && (locationState.status === 'idle' || locationState.status === 'error') &&
-            <button type="button" onClick={() => { setViewPreference('automatic'); locationState.start() }}>Enable location</button>}
-          {travelMode === 'driving' && <a className="journey-primary" href="https://www.google.com/maps/dir/?api=1&destination=Georgian+College%2C+Barrie%2C+Ontario&travelmode=driving" target="_blank" rel="noreferrer">Road directions <span>(Google Maps)</span></a>}
-        </div>
         <div className="journey-options compact-map-tools">
-          <select aria-label="Map display" value={viewPreference} onChange={(event) => {
-            const value = event.target.value
-            if (value === 'automatic' || value === 'driving' || value === 'walking') setViewPreference(value)
-          }}><option value="automatic">Auto view</option><option value="driving">Street</option><option value="walking">Campus</option></select>
-          {travelMode === 'walking' && <select aria-label="Campus camera" value={campusCamera} onChange={(event) => {
+          <select aria-label="Campus camera" value={campusCamera} onChange={(event) => {
             const value = event.target.value
             if (value === 'top' || value === '3d' || value === 'overview' || value === 'follow') snapCamera(value)
           }}><option value="3d">3D buildings</option><option value="top">Top-down</option><option value="overview">Campus overview</option>
-            <option value="follow" disabled={!guidance}>Follow preview</option></select>}
-          {(locationState.status === 'locating' || locationState.status === 'tracking') && <button type="button" onClick={locationState.stop}>Stop location</button>}
-        </div>
-        {building && <section key={`${building.id}:${placeId ?? roomCode ?? ''}:${travelMode}`} className="campus-detail" aria-label="Selected destination">
-          <button type="button" className="close-detail" aria-label="Close destination" onClick={clearDestination}><Icon name="close" /></button>
-          <div className="destination-heading">
-          <div className="detail-kicker"><span className="detail-building">{building.id}</span><span>{roomCode ?? place?.name ?? `Building ${building.id}`}<small>{place ? `Building ${building.id}` : building.shortName}</small></span></div>
-          {travelMode === 'walking' && buildingModel.levels && <div className="building-model-controls">
-            <label className="building-floor-choice">Floor<select aria-label={`Building ${building.id} floor`} value={buildingModel.view} onChange={(event) => {
-              const value = event.target.value
-              chooseFloor(value === 'exterior' || value === 'all' ? value : Number(value))
-            }}><option value="exterior">Exterior</option><option value="all">{buildingModel.levels.includes(0) ? 'Above ground' : 'All floors'}</option>
-              {buildingModel.levels.map((level) => <option key={level} value={level}>{floorLabel(level)}</option>)}</select></label>
+            <option value="follow" disabled={!guidance || !building}>Follow preview</option></select>
+          {building && buildingModel.levels && <select aria-label={`Building ${building.id} floor`} value={buildingModel.view} onChange={(event) => {
+            const value = event.target.value
+            chooseFloor(value === 'exterior' || value === 'all' ? value : Number(value))
+          }}><option value="exterior">Exterior</option><option value="all">{buildingModel.levels.includes(0) ? 'Above ground' : 'All floors'}</option>
+            {buildingModel.levels.map((level) => <option key={level} value={level}>{floorLabel(level)}</option>)}</select>}
+          {guidance && campusCamera === 'follow' && <div className="guidance-actions" role="group" aria-label="Route preview steps">
+            <button type="button" disabled={stepIndex === 0} onClick={() => setStepIndex((value) => value - 1)}>Back</button>
+            <span>{stepIndex + 1} / {guidance.steps.length}</span>
+            <button type="button" disabled={stepIndex === guidance.steps.length - 1} onClick={() => setStepIndex((value) => value + 1)}>Next</button>
           </div>}
-          </div>
-          {buildingModel.loading ? <p className="interior-plan-status" role="status">Loading Building {building.id} interior...</p>
-            : buildingModel.error && <div role="alert"><p>{buildingModel.error}</p><button type="button" onClick={buildingModel.retry}>Retry building interior</button></div>}
-          {roomCode && !selectedPlanRoom && <p className="endpoint-route-status" role="status">{findPlanRooms(roomCode).length
-            ? `${roomCode} appears on more than one floor. Choose the correct floor in To.`
-            : `${roomCode} is not listed on the supplied plans. Choose a known room or building in To.`}</p>}
-          {travelMode === 'walking' && origin && !(guidance && campusCamera === 'follow') && <p className="endpoint-route-status" role="status">{journey.status === 'ready'
-            ? `Plan-based corridor approach / ${journey.from}. Final doors need checking.`
-            : journey.message}</p>}
-          {guidance && travelMode === 'walking' && campusCamera === 'follow' && <section className="campus-guidance" aria-label="Guided route preview">
-            <p role="status">{stepIndex === guidance.steps.length - 1 ? `Alongside ${guidance.roomCode}. Check the posted number for the final door.`
-              : stepIndex === 0 ? `Start at: ${journey.status === 'ready' ? journey.from : 'your chosen corridor position'}.` : 'Continue along the highlighted corridor.'}</p>
-            <div className="guidance-actions">
-              <button type="button" disabled={stepIndex === 0} onClick={() => setStepIndex((value) => value - 1)}>Back</button>
-              <span>{stepIndex + 1} / {guidance.steps.length}</span>
-              <button type="button" disabled={stepIndex === guidance.steps.length - 1} onClick={() => setStepIndex((value) => value + 1)}>Next</button>
-            </div>
-            <small>Manual preview, not live indoor location.</small>
-          </section>}
-          <details className="destination-details" key={guidance ? 'guiding' : 'details'}>
-          <summary>Details &amp; directions</summary>
-          {travelMode === 'walking' && <p className="interior-plan-status">{buildingModel.view === 'exterior' ? 'Exterior only' : buildingModel.view === 'all'
-            ? 'Above-ground floors stacked; select one floor to see its room numbers.'
-            : `${floorLabel(Number(buildingModel.view))}${buildingModel.view === 0 ? ' cutaway (raised for viewing)' : ''} / ${buildingModel.labels.length} source room labels. Approximate alignment & heights.`}</p>}
-          {roomCode && !guidance && <p className="room-search-note">{selectedPlanRoom
-            ? `${roomCode} is shown on ${floorLabel(selectedPlanRoom.level)} of the supplied plan. Current access and the final doorway are not field-verified.`
-            : `Building only. Room ${roomCode}, its floor and its entrance are not verified. Check the room code on your timetable or ask campus staff.`}</p>}
-          {travelMode === 'walking' && <>
-            {place && <div className="selected-campus-service"><strong>{place.name}</strong>
-              <p>Building {building.id} / Floor and exact position not mapped.</p>
-              {place.buildings.length > 1 && <div className="multiple-locations">{place.buildings.map((id) =>
-                <button type="button" key={id} aria-pressed={selected === id} onClick={() => selectFeature(id, place.id)}>Building {id}</button>)}</div>}
-            </div>}
-            {buildingPlanLevels[building.id]
-              ? <a className="campus-plan-reference" href={`${import.meta.env.BASE_URL}campus-plans/${building.id}.pdf`} target="_blank" rel="noreferrer">Source floor plans (PDF reference)</a>
-              : <p className="interior-plan-status">Building B floor plan not supplied. Interior mapping is unavailable.</p>}
-          </>}
-          <details className="building-information">
-          <summary>{roomCode ? `Looking for ${roomCode}` : place?.name ?? building.shortName} / information</summary>
-          <h2>{roomCode ? `Looking for ${roomCode}` : place?.name ?? building.shortName}</h2><p className="detail-building-name">{building.name}</p>
-          {place && place.buildings.length > 1 && <div className="multiple-locations"><span>Available in two buildings</span>{place.buildings.map((id) => <button type="button" key={id} aria-pressed={selected === id} onClick={() => selectFeature(id, place.id)}>Building {id}</button>)}</div>}
-          <div className="detail-actions"><button type="button" className="campus-primary" onClick={() => {
-            if (travelMode === 'driving') changeView('walking')
-            setFocus(building.id); setCameraKey((value) => value + 1)
-          }}><Icon name="pin" /> {travelMode === 'driving' ? 'View building in Campus View' : 'Show on map'}</button>
-            <button type="button" className="campus-secondary" onClick={() => void shareLocation()}>Copy link</button></div>
-          {copyStatus && <p role="status" className="campus-notice">{copyStatus}</p>}
-          {travelMode === 'walking' && <div className="building-services"><h3>In this building</h3><div>
-            {buildingPlaces.filter((item) => item.id !== placeId).map((item) => <button type="button" key={item.id} onClick={() => selectFeature(building.id, item.id)}>{item.name}<Icon name="arrow" /></button>)}
-            {buildingPlaces.filter((item) => item.id !== placeId).length === 0 && <p>No other services are listed in the source directory.</p>}
-          </div></div>}
-          {travelMode === 'driving' && <button type="button" className="parking-browse-action" onClick={() => { setQuery(''); setCategory('All places'); setSection('explore'); setResultsOpen(true) }}>Browse campus parking</button>}
-          <p className="route-availability-note">{travelMode === 'driving'
-            ? 'Use Road directions for Google Maps navigation to the campus. Check posted signs for final vehicle access and parking.'
-            : 'Campus-wide walking and cross-floor routes are not verified. The F pilot stops in the corridor, not at a confirmed door.'}</p>
-          </details>
-          </details>
-        </section>}
-        {landmark && <section key={`${landmark.id}:${travelMode}`} className="campus-detail" aria-label="Selected destination">
-          <button type="button" className="close-detail" aria-label="Close destination" onClick={() => { setSelected(null); setFocus(null) }}><Icon name="close" /></button>
-          <div className="detail-kicker">{landmark.kind} / Source-marked</div>
-          <h2>{landmark.name}</h2>
-          <p className="detail-building-name">{landmark.description}</p>
-          {!geographicLocation && <p className="route-availability-note">Source-only marker: its geographic location and access have not been verified. Do not use it as a GPS destination.</p>}
-          <div className="detail-actions">{geographicLocation
-            ? <button type="button" className="campus-primary" onClick={() => {
-              if (landmark.kind === 'Parking') changeView(travelMode === 'walking' ? 'driving' : 'walking')
-              setFocus(landmark.id); setCameraKey((value) => value + 1)
-            }}><Icon name="pin" /> {landmark.kind === 'Parking' ? travelMode === 'walking' ? 'View parking in Street View' : 'Explore in Campus View' : 'Show on map'}</button>
-            : <a className="campus-primary" href={campusSource.url} target="_blank" rel="noreferrer">View original map &amp; legend</a>}
-            <button type="button" className="campus-secondary" onClick={() => void shareLocation()}>Copy link</button></div>
-          {copyStatus && <p role="status" className="campus-notice">{copyStatus}</p>}
-        </section>}
-        {providerPlace && <section key={`${providerPlace.name}:${providerPlace.position.join(',')}:${travelMode}`} className="campus-detail" aria-label="Selected destination">
-          <button type="button" className="close-detail" aria-label="Close destination" onClick={() => setProviderPlace(null)}><Icon name="close" /></button>
-          <div className="detail-kicker">OpenStreetMap place</div>
-          <h2>{providerPlace.name}</h2>
-          <p className="detail-building-name">Provider map information. This place is not linked to a verified campus service record. Current opening hours and access are not verified.</p>
-          {travelMode === 'walking' && <p className="room-search-note">This provider position is not registered to the original campus drawing. Use Street View to see its geographic location.</p>}
-          <button type="button" className="campus-primary" onClick={() => {
-            changeView('driving')
-            setCameraKey((value) => value + 1)
-          }}><Icon name="pin" /> {travelMode === 'walking' ? 'Show in Street View' : 'Show on map'}</button>
-        </section>}
+        </div>
       </div>
     </main>
   </div></>

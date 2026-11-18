@@ -1,14 +1,9 @@
-import type { CampusFeatureId, CampusPlace } from './barrieCampus'
-import type { LngLat, MapPlace } from './campusGeography'
+import type { CampusPlace } from './barrieCampus'
+import type { LngLat } from './campusGeography'
 
-export type CampusViewMode = 'driving' | 'walking'
 export interface ProviderPlace {
   name: string
   position: LngLat
-}
-
-export function visibleMapPlaces(places: MapPlace[], mode: CampusViewMode, selected: CampusFeatureId | null): MapPlace[] {
-  return places.filter((place) => place.id === selected || place.kind === (mode === 'driving' ? 'parking' : 'building'))
 }
 
 export function resolveCampusService(name: string, buildingIds: string[], services: CampusPlace[]) {

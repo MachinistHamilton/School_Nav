@@ -1,6 +1,7 @@
 import type { BuildingCode } from '../barrieCampus'
 import type { Point2 } from '../../types/school'
-import { coveredBy } from '../../builder/geometry'
+import { coveredBy, distance } from '../../builder/geometry'
+import { shortestPath } from '../../builder/shortestPath'
 import roomDirectory from './campusRooms.json'
 
 export const buildingPlanLevels: Partial<Record<BuildingCode, readonly number[]>> = {
@@ -91,6 +92,27 @@ export function findPlanRoom(code: string, level?: number): PlanRoom | undefined
 export type PlanRoute = { status: 'found'; points: Point2[]; instructions: string[] }
   | { status: 'unavailable'; message: string }
 
+export function fCorridorPath(start: Point2, end: Point2): Point2[] | undefined {
+  const spine = [...new Set([526, 1068, ...planRooms.flatMap((room) => room.corridorX ?? [])])].sort((a, b) => a - b)
+  const points = new Map<string, Point2>(spine.map((x) => [`${x},811`, [x, 811]]))
+  const lower = fEntrances[0].point
+  points.set(lower.join(','), lower)
+  const startId = start.join(','), endId = end.join(',')
+  if (!points.has(startId) || !points.has(endId)) return
+  const edges = new Map<string, { id: string; cost: number }[]>()
+  const links = [...spine.slice(1).map((x, i) => [`${spine[i]},811`, `${x},811`]), [lower.join(','), '526,811']]
+  for (const [a, b] of links) {
+    const first = points.get(a)!, second = points.get(b)!
+    if (!coveredBy(first, second, fPilotCorridors)) continue
+    const cost = distance(first, second)
+    edges.set(a, [...(edges.get(a) ?? []), { id: b, cost }])
+    edges.set(b, [...(edges.get(b) ?? []), { id: a, cost }])
+  }
+  const path = shortestPath(edges, startId, endId)?.ids.map((id) => points.get(id)!)
+  return path?.filter((point, i) => i === 0 || i === path.length - 1
+    || point[1] !== path[i - 1][1] || point[1] !== path[i + 1][1])
+}
+
 export function classroomApproach(buildingId: string, level: number, startId: string, code: string): PlanRoute {
   const room = findPlanRoom(code)
   if (buildingId !== 'F' || level !== 1 || room?.buildingId !== 'F' || room.level !== level || room.corridorX === undefined) {
@@ -98,10 +120,8 @@ export function classroomApproach(buildingId: string, level: number, startId: st
   }
   const entrance = fEntrances.find((item) => item.id === startId)
   if (!entrance) return { status: 'unavailable', message: 'Choose the inside-corridor starting point you actually occupy. This is not live indoor positioning.' }
-  const points: Point2[] = entrance.id === 'lower'
-    ? [entrance.point, [526, 811], [room.corridorX, 811]]
-    : [entrance.point, [room.corridorX, 811]]
-  if (points.slice(1).some((point, i) => !coveredBy(points[i], point, fPilotCorridors))) {
+  const points = fCorridorPath(entrance.point, [room.corridorX, 811])
+  if (!points) {
     return { status: 'unavailable', message: 'The approach leaves the reviewed corridor. This plan needs correction before guidance can be shown.' }
   }
   const side = room.point[1] > 811 ? 'bottom' : 'top'

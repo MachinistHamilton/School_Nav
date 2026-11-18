@@ -1,5 +1,6 @@
 import type { Floor, NavigationNode, School } from '../types/school'
 import { along, contains, coveredBy, distance, EPSILON, intersections, project } from './geometry'
+import { shortestPath } from './shortestPath'
 
 export type RouteResult =
   | { status: 'found'; nodes: NavigationNode[]; distance: number }
@@ -63,34 +64,8 @@ export function findRoute(school: School, startId: string, endId: string): Route
     adjacency.set(from.id, [...(adjacency.get(from.id) ?? []), { id: to.id, cost }])
     adjacency.set(to.id, [...(adjacency.get(to.id) ?? []), { id: from.id, cost }])
   }
-  const costs = new Map<string, number>([[startId, 0]])
-  const previous = new Map<string, string>()
-  const remaining = new Set(nodes.keys())
-  while (remaining.size) {
-    let current: string | undefined
-    let best = Infinity
-    for (const id of remaining) {
-      const cost = costs.get(id) ?? Infinity
-      if (cost < best) { best = cost; current = id }
-    }
-    if (!current) break
-    remaining.delete(current)
-    if (current === endId) {
-      const path = [end]
-      let cursor = endId
-      while (cursor !== startId) {
-        cursor = previous.get(cursor)!
-        path.unshift(nodes.get(cursor)!)
-      }
-      return { status: 'found', nodes: path, distance: best }
-    }
-    for (const neighbor of adjacency.get(current) ?? []) {
-      if (best + neighbor.cost < (costs.get(neighbor.id) ?? Infinity)) {
-        costs.set(neighbor.id, best + neighbor.cost)
-        previous.set(neighbor.id, current)
-      }
-    }
-  }
+  const path = shortestPath(adjacency, startId, endId)
+  if (path) return { status: 'found', nodes: path.ids.map((id) => nodes.get(id)!), distance: path.distance }
   return { status: 'unreachable', message: 'No route available. The admin must connect this destination through doors and corridors.' }
 }
 

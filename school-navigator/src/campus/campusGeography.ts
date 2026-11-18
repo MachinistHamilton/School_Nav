@@ -21,6 +21,7 @@ interface Properties {
 }
 
 export const campusBounds: [LngLat, LngLat] = [[-79.6738, 44.4094], [-79.6623, 44.4148]]
+export const arrivalOverview = { center: [-79.6695, 44.4118] as LngLat, zoom: 15.15, bearing: 97.5, pitch: 0 }
 export const geographicFootprints: FeatureCollection<Polygon, Properties> = {
   type: 'FeatureCollection',
   features: imported.features.map((feature) => {
@@ -82,55 +83,10 @@ export function isOnCampus(position: LngLat): boolean {
   return position[0] === clamped[0] && position[1] === clamped[1]
 }
 
-export interface LocationFix {
-  longitude: number
-  latitude: number
-  accuracy: number
-  timestamp: number
-}
-
-export const locationMaxAge = 30_000
-
-export type CampusLocationZone = 'on-campus' | 'off-campus'
-
-// This is the existing approximate geographic campus extent, not a surveyed
-// property boundary. Require the accuracy circle plus a buffer to clear its edge.
-export function campusLocationZone(fix: LocationFix, now = Date.now()): CampusLocationZone | null {
-  if (locationProblem(fix, now) || fix.accuracy > 50) return null
-  const [[west, south], [east, north]] = campusBounds
-  const latitudeMetres = Math.PI / 180 * 6371008.8
-  const longitudeMetres = latitudeMetres * Math.cos(fix.latitude * Math.PI / 180)
-  const x = Math.min(fix.longitude - west, east - fix.longitude) * longitudeMetres
-  const y = Math.min(fix.latitude - south, north - fix.latitude) * latitudeMetres
-  const clearance = fix.accuracy + 15
-  if (x > clearance && y > clearance) return 'on-campus'
-  if (Math.hypot(Math.min(0, x), Math.min(0, y)) > clearance) return 'off-campus'
-  return null
-}
-
-export function locationProblem(fix: LocationFix, now = Date.now()): string | null {
-  if (![fix.longitude, fix.latitude, fix.accuracy, fix.timestamp].every(Number.isFinite)
-    || Math.abs(fix.longitude) > 180 || Math.abs(fix.latitude) > 85 || fix.accuracy < 0) {
-    return 'The device returned an unusable location. Try again outdoors.'
-  }
-  if (now - fix.timestamp > locationMaxAge || fix.timestamp > now + 5000) {
-    return 'The location is out of date. Request a fresh location.'
-  }
-  return null
-}
-
-export function accuracyRing(fix: LocationFix): LngLat[] {
-  const radians = Math.PI / 180
-  const latitude = fix.latitude * radians
-  const longitude = fix.longitude * radians
-  const distance = fix.accuracy / 6371008.8
-  const ring: LngLat[] = []
-  for (let index = 0; index < 64; index++) {
-    const bearing = index / 64 * Math.PI * 2
-    const lat = Math.asin(Math.sin(latitude) * Math.cos(distance) + Math.cos(latitude) * Math.sin(distance) * Math.cos(bearing))
-    const lon = longitude + Math.atan2(Math.sin(bearing) * Math.sin(distance) * Math.cos(latitude), Math.cos(distance) - Math.sin(latitude) * Math.sin(lat))
-    ring.push([((lon / radians + 540) % 360) - 180, lat / radians])
-  }
-  ring.push(ring[0])
-  return ring
-}
+// The map is locked to the campus plus a margin, so the app never offers the
+// rest of the city. This is an approximate extent, not a surveyed boundary.
+const panMargin: LngLat = [.002, .0015]
+export const campusPanBounds: [LngLat, LngLat] = [
+  [campusBounds[0][0] - panMargin[0], campusBounds[0][1] - panMargin[1]],
+  [campusBounds[1][0] + panMargin[0], campusBounds[1][1] + panMargin[1]],
+]

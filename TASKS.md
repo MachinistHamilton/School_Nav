@@ -1,5 +1,49 @@
 # Development milestones
 
+## Current iteration - Scope: From and To routes on a campus-locked map
+
+- [x] Remove live location: the geolocation hook, Current location section, GPS dot,
+  accuracy ring and lot detection. The student chooses From.
+- [x] Remove driving: the Drive/Walk switch, Google Maps button and parking suggestions.
+- [x] Lock the map to the campus plus a margin; keep the 97.5-degree top-down start.
+- [x] Show parking lots and buildings together; tapping a lot sets From.
+- [x] Replace the floating destination card with a route summary in From/To and
+  compact map controls (floor, camera, Follow steps).
+- [x] Calculate walks from every campus lot to Building F over OpenStreetMap
+  sidewalks, paths, crossings and parking aisles; show distance and time.
+- [x] Frame the whole route; fit the floor, not just the room, when there is no start yet.
+- [x] Phone: one From/To panel and a compact Places chip; hide zoom buttons
+  (pinch zooms); give collapsed chips accessible names.
+- [ ] Refresh `campusWalkways.json` periodically and map entrances for more buildings.
+- [ ] Field-check lot centres, sidewalk connections and the south entrance.
+
+Notes below that mention GPS, Street View, Drive or Walk describe earlier work and
+are superseded by this scope.
+
+## Current pilot - Building F on the street basemap
+
+- [x] Anchor room text and suppress collisions instead of offsetting labels.
+- [x] Set From when selecting parking and preserve To.
+- [x] Calculate and render one complete path over connected F sidewalk,
+  entrance, corridor and room edges. Show no partial path for unmatched endpoints.
+- [x] Display source-plan threshold openings for F110, F112 and F114.
+- [ ] Field-check the pilot entrance and thresholds; map remaining doors and
+  stairs only where supported by source plans or site checks.
+
+- [x] Align the existing F model, labels and corridor preview to geographic facade
+  anchors without stretching or mirroring the source plan.
+- [x] Keep roads, paths, parking and provider neighbours visible beneath F.
+- [x] Remove only F polygon parts from provider tiles, including shared-ID
+  multipolygons and tile-clipped parts; propagate tile failures and cancellation.
+- [x] Retain selected-only loading, F Exterior/floor/top/3D/follow choices,
+  manual endpoints and the existing schematic previews for other buildings.
+- [x] Pass 45 focused tests, build/type-check, lint and whitespace checks plus
+  three live F browser journeys and three existing endpoint journeys. Check
+  shared-ID neighbour retention, tile-clipped F removal, selected-only loading,
+  one map across schematic previews, 375/390px labels and follow-marker clearance.
+- [ ] Field-check F alignment, entrances and phone GPS over HTTPS.
+- [ ] Register another building only after reviewing the F pilot.
+
 ## Current priority - Choose a starting location and destination
 
 - [x] Add From/To searchable dropdowns for parking, buildings, service branches,
@@ -19,7 +63,8 @@
   room/floor selection, GPS continuity and preview-marker clearance.
 - [ ] Map checked outdoor connections, service floors, actual door openings and
   stairs/lifts before expanding automatic routing beyond the F corridor.
-- [ ] Geographically register the synthetic Campus scene before plotting GPS on it.
+- [ ] Geographically register the remaining schematic interiors before plotting
+  GPS on them; F now has an approximate geographic display registration.
 
 ## Previous milestone - Keep the map clear and floors readable
 

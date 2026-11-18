@@ -1,6 +1,7 @@
 import { barrieBuildings, campusLandmarks, campusPlaces, type CampusFeatureId } from './barrieCampus'
-import { coveredBy } from '../builder/geometry'
-import { allPlanRooms, classroomApproach, fEntrances, fPilotCorridors, floorLabel, type PlanRoom, type PlanRoute } from './interiors/interiorPlans'
+import type { LngLat } from './campusGeography'
+import { campusWalk, hasWalkingNode } from './campusWalkingGraph'
+import { allPlanRooms, fEntrances, floorLabel, type PlanRoom } from './interiors/interiorPlans'
 
 export interface CampusLocationChoice {
   id: string
@@ -53,26 +54,17 @@ export function destinationLocation(featureId: CampusFeatureId | null, placeId: 
   return matches.length === 1 ? matches[0] : null
 }
 
-export type CampusJourney = { status: 'ready'; route: Extract<PlanRoute, { status: 'found' }>; from: string }
+export type CampusJourney = { status: 'ready'; points: LngLat[]; metres: number; from: string; to: string }
   | { status: 'waiting' | 'unavailable' | 'same'; message: string }
 
 export function planCampusJourney(from: CampusLocationChoice | null, to: CampusLocationChoice | null): CampusJourney {
   if (!from || !to) return { status: 'waiting', message: 'Choose From and To to plan your journey.' }
   if (from.id === to.id) return { status: 'same', message: 'From and To are the same location.' }
-  const target = to.room
-  if (target?.buildingId === 'F' && target.level === 1 && target.corridorX !== undefined && from.featureId === 'F') {
-    if (from.startId) {
-      const route = classroomApproach('F', 1, from.startId, target.code)
-      if (route.status === 'found') return { status: 'ready', route, from: from.label }
-    }
-    if (from.room?.level === 1 && from.room.corridorX !== undefined) {
-      if (from.room.corridorX === target.corridorX) return { status: 'same', message: `You are already alongside ${target.code}'s corridor position. Check the posted number for the final door.` }
-      const points: Extract<PlanRoute, { status: 'found' }>['points'] = [[from.room.corridorX, 811], [target.corridorX, 811]]
-      if (coveredBy(points[0], points[1], fPilotCorridors)) return { status: 'ready', from: `Corridor alongside ${from.room.code}`,
-        route: { status: 'found', points, instructions: [`Start in the corridor alongside ${from.room.code}.`, `Follow the corridor to ${target.code}. Check the posted number for the final door.`] } }
-    }
-  }
-  return { status: 'unavailable', message: from.placeId || to.placeId
-    ? 'Locations selected. This service is located by building only; its floor and connected walking path still need mapping.'
-    : 'Locations selected. A connected walking path between these points has not been mapped yet.' }
+  const walk = campusWalk(from.id, to.id)
+  const label = (choice: CampusLocationChoice) => choice.featureId === 'parking-F'
+    ? 'Lot F sidewalk access' : choice.id === 'feature:F' ? 'Building F south entrance' : choice.room?.code ?? choice.label
+  if (walk && walk.points.length > 1) return { status: 'ready', points: walk.points, metres: walk.metres, from: label(from), to: label(to) }
+  const missing = !hasWalkingNode(to.id) ? to : !hasWalkingNode(from.id) ? from : to
+  return { status: 'unavailable', message: `${missing.room?.code ?? missing.label} has no mapped entrance or doorway yet. `
+    + 'Routes currently reach Building F, rooms F110, F112 and F114, from any campus parking lot.' }
 }

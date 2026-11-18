@@ -1,5 +1,40 @@
 # School Navigator application
 
+## Building F geographic overlay pilot
+
+The overview and Building F now keep the real street basemap visible. F's custom
+shell replaces only its provider polygon; selecting F loads its existing floor
+in place. Try selecting **F** on the map or searching **F114** in To. Exterior,
+Top-down, 3D buildings and Follow preview remain available without a second map.
+Streets, parking and other provider buildings remain visible.
+
+F is registered from two source-facade endpoints to its stored OSM footprint,
+preserving plan proportions. Its labels, landmarks and reviewed corridor preview
+share that transform. Alignment and heights are approximate, not surveyed.
+The other building interiors still use their existing schematic previews.
+There is no live location; the student chooses From. Routes cover mapped
+outdoor paths to Building F and its reviewed corridor connections.
+
+The provider merges F and neighbours under one feature ID. The bounded
+`campusBuildingTiles.ts` protocol removes only F polygon parts, retaining other
+buildings, holes, roads and all other layers. It forwards HTTP/cancellation
+errors rather than returning a success-shaped fallback. Three vector-tile
+utilities already used by MapLibre are declared as direct dependencies.
+Source/provider geometry changes and physical-phone alignment need rechecking.
+
+## Existing endpoints and other campus previews
+
+Clicking a parking lot sets **From** without changing **To**. Try **Parking F**
+to **F114**: the route is calculated over one graph of sidewalk, entrance,
+corridor and room connections, not saved per destination. One green path runs
+from the lot's sidewalk access into the room. Entrance access is not field-verified.
+Other lots do not have a mapped walking connection yet.
+
+Room numbers stay anchored to their floor-plan positions in plain 12px text.
+Overlapping labels are hidden rather than moved; the selected room stays visible.
+F110, F112 and F114 have routable openings based on the source plan. The
+supplied F layout does not establish a staircase or another routable level.
+
 The current journey UI has two searchable dropdowns, **From** and **To**.
 Choose parking (including "parking lot D"), a building, a service branch or a
 source-plan room. Room/floor search metadata is generated into
@@ -8,50 +43,41 @@ with the reviewed labels. Interior geometry remains selected-only.
 Ambiguous floors and Tim Hortons branches require explicit choices. Room map
 selection updates To, and shared room links retain their source floor.
 
-Routes recalculate automatically where the existing F corridor is connected:
-two reviewed inside starts or supported room-side corridor positions. Try
-**F / Corridor by washrooms** to **F114**, or **F112** to **F115**. Room-origin
-routes start alongside that room; doors are not inferred. Missing outdoor,
-service-floor or inter-floor connections are explicit, not straight-line fallbacks.
+Routes recalculate automatically for connected endpoints, including
+**F / Corridor by washrooms → F114** and **F112 → F114**. If the destination
+is disconnected, nothing is drawn. Missing outdoor, service-floor or
+inter-floor connections are explicit, not straight-line fallbacks.
 Choose Follow preview for manual Back/Next. From is not persisted or sent anywhere.
 
-Direct map-display/camera dropdowns replace the large Map options overlay.
-This manual-origin workflow does not geographically align the synthetic Campus
-scene or add real indoor positioning. Floor/door geometry is unchanged.
+The manual-origin workflow does not add real indoor positioning. F's display
+registration is described above; floor/door geometry is unchanged.
 
 React/TypeScript student-facing Barrie campus explorer with a phone-first
-MapLibre/OpenFreeMap map, opt-in outdoor location, Street View for driving/arrival
-and Campus View for buildings/services, service search and saved places. A direct
-location-led handoff shares one map, selection and location watch. Street View uses
-native provider buildings and our parking information. Campus View hides all
-provider layers and uses a clean neutral background with schematic building
+MapLibre/OpenFreeMap map locked to the campus area, service search and saved
+places. Choose **From** and **To**; the app calculates and shows a walking route
+with distance and time. It has no live location and no driving directions.
+Other selected building interiors hide provider layers and use a neutral
+background with schematic building
 markers and service cards, not an image floor. Low-poly, translucent grey shells show floor
 divisions; selecting a building loads its first supplied above-ground floor
 in place on the same map, initially overhead rather than stacked.
 One floor selector and contextual Overhead control let users inspect the models
 without loading other interiors. A guided third-person camera starts after a
 supported F inside-corridor start is chosen, on the same scene rather than a
-second floor viewer. Direct map-display/camera dropdowns handle view changes.
-Compact journey status and Details & directions expand secondary information.
-Actual overlay sizes determine camera clearance; no permanent footer covers the map.
+second floor viewer. Buildings & landmarks and Destination details expand
+secondary information; nothing floats over the map.
 All 31 services are browsable; building
 labels highlight places such as Tim Hortons at C/M and Library at K. Service
 cards explicitly distinguish building assignments from unmapped floor positions.
-Its initial camera and **Campus overview** fit the buildings.
-The original PDF/legend remains a reference link under About.
+The map opens top-down at a 97.5-degree bearing; **Campus overview** and clearing
+the destination return to that view. Parking lots and buildings are both tappable
+(tapping a lot sets From). The original PDF/legend remains a reference link under About.
 Provider service points resolve to the same card as search when their name and
-mapped building agree. GPS appears only in Street View, never on the schematic.
-With location enabled, a reliable off-campus reading chooses Street View and an
-on-campus reading chooses Campus View. Detection uses the approximate geographic
-extent, reported accuracy <= 50 m and 15 m additional edge clearance. Uncertain
-or weak readings retain the prior zone; denied/stale fixes are surfaced and not
-used to infer a new view. Campus browsing is the default without a confirmed fix.
-Existing permission grants resume the one dashboard-owned watch; otherwise
-Enable location requests permission. A stale watch can recover on foreground
-return, but explicit Stop disables that foreground restart for the current visit.
-Map display provides an explicitly labelled browsing override without disabling GPS.
-Road directions opens Google Maps to the campus, without including the app's GPS
-readings or pretending the app calculates road routes.
+mapped building agree.
+Walking routes use OpenStreetMap sidewalks, paths and parking aisles from
+`src/campus/campusWalkways.json`, refreshed with
+`node scripts/importCampusWalkways.mjs`, from any of the 14 lots to Building F's
+entrance and F110, F112 and F114; other destinations report no mapped entrance.
 
 The earlier map builder and upload
 tools remain available under About > Open map builder, without requiring a
@@ -76,13 +102,14 @@ PDF links remain for reference; separate Simple floor / Original floor
 navigation entry points have been removed. Camera framing works on desktop and phones.
 F's internal doors and stair/lift connections are not confirmed or invented.
 All 23 floors show 387 reviewed printed label occurrences, including repeated
-codes and source-numbering anomalies. Nearby numbers use leader-line callouts
-instead of collision hiding, and labels have no zoom cutoff. Other buildings'
+codes and source-numbering anomalies. Labels stay anchored and declutter as you
+zoom out. Other buildings'
 labels now form a searchable source-plan index, not additional verified routing.
 Level 0 means Basement, below Level 1, not another above-ground storey. Select it
 explicitly to show a raised cutaway; exterior/above-ground models omit it.
-Reviewed per-floor landmark pairs align floors in one schematic building frame
-without changing their proportions. Registrations and heights are approximate,
+Reviewed per-floor landmark pairs align the other floors in a schematic building
+frame; F uses the geographic facade registration above. Both preserve proportions.
+Registrations and heights are approximate,
 not surveyed; source silhouettes can differ from the campus outlines. Loading is
 abortable, stale interiors are cleared, and failures are visible with retry.
 Final doors,
@@ -112,6 +139,6 @@ in `public\campus-plans`. It is not a general automatic map-publishing pipeline.
 
 The builder stores ordinary version-1 school maps through the existing IndexedDB
 repository. There is no application backend; geographic basemap tiles require
-internet, including initial map-style loading for Campus View. Phone location requires HTTPS and permission. Driving routes are not
+internet, including initial map-style loading for Campus View. Driving routes are not
 calculated and real walking routes are not yet verified. See the workspace guide for geographic data attribution and
-the distinction between simulated location tests and physical field validation.
+field validation.

@@ -1,5 +1,86 @@
 # Architecture decisions
 
+## Route over community walkway data, not per-lot hand mapping
+
+A student can park in any lot, so routing only from Lot F made most arrivals a
+dead end. Import OpenStreetMap sidewalks, paths, crossings, steps and
+non-private service/parking aisles with `scripts/importCampusWalkways.mjs` and keep
+only the one connected network (it can run from a saved Overpass response when the
+public mirrors are busy). The shared shortest-path solver weights paths 1x, steps
+1.3x and parking aisles 1.5x, using true metres rather than Web Mercator metres.
+Lots join at their centre; Lot F keeps its reviewed sidewalk access and its direct
+spur, so its route is unchanged. Building F's entrance and doors remain plan-based.
+This is community data and must be field-checked; unmapped buildings still return
+"no mapped entrance yet" instead of a straight-line guess.
+
+## Keep route status in the From/To panel, not over the map
+
+A floating destination card hid the map and contained the only explanation when no
+route existed. Show the route headline, primary action and collapsible details in
+the From/To panel; place floor, camera and Follow step controls on the map toolbar.
+The phone uses one top panel with a compact Places chip below it, hides zoom buttons, and gives every collapsed label an accessible name.
+
+## Keep the app to From, To and the route
+
+Live location and driving were added to make arrival feel automatic, but neither
+can do the job well. A browser or cell location can place someone on the property,
+not in a building, on a floor or at a room, and road directions are Google Maps' job.
+Remove the geolocation hook, GPS dot, lot detection, parking suggestions, the
+Drive/Walk switch and the Google Maps link. The student states From (any lot,
+building, service or room) and To, and the app calculates the path. This supersedes
+the location-led, Street View and Drive-to-Walk decisions further down, which are
+kept only as history.
+
+Lock the MapLibre camera to the campus bounds plus a margin (`campusPanBounds`) so
+the map cannot wander to the rest of the city; MapLibre then also limits zoom-out to
+that area. The schematic previews for other buildings sit at their own coordinates
+and clear the lock while they are shown. Start top-down at a 97.5-degree bearing and
+return to it when the destination is cleared or "Campus overview" is chosen.
+Parking lots and buildings share the one map, with the chosen place winning label
+overlaps, then buildings, then lots; tapping a lot sets From.
+
+## Store walkable connections rather than saved journeys
+
+Share the weighted shortest-path solver with the map builder while keeping its
+connection validation. The F pilot joins sidewalk, entrance, corridor and
+room edges in one graph, using the source-marked south entrance and the three
+mapped thresholds. This is a plan-based preview, not confirmation of current
+access. Missing connections yield no path, not a partial or straight-line fallback.
+
+## Prove geographic building replacement with F before extending it
+
+Keep the street basemap for the campus overview, parking, Street browsing and
+Building F. Other selected building interiors retain the existing schematic
+scene until individually registered. The renderer updates scene sources and
+visibility without recreating the MapLibre instance.
+
+Use the north-east and south-east ends of F's long facade from the stored OSM
+outline (way 77371243), checked against the live provider geometry, paired with
+the existing source-plan facade endpoints. Perform the similarity transform in
+Mercator metres with a south-positive axis matching source drawing coordinates.
+Share it between floors, room labels, landmarks, routes and guided camera steps;
+do not independently scale the plan to a bounding box. Keep heights illustrative.
+Correct longitude scaling when calculating geographic follow-camera bearings.
+
+The live provider's building feature ID 773681050 is shared by F and multiple
+other building polygons, so filtering that ID would erase neighbours. Within
+the small set of provider vector tiles intersecting F, decode polygon groups
+with their holes and remove only complete parts inside F's footprint (2 Mercator
+metres of quantisation tolerance). Re-encode the remaining original layers,
+properties and IDs; unchanged tiles retain their original bytes. Preserve
+roads, paths and parking, and leave all other hosts/resources untouched.
+Forward cancellation and HTTP failures explicitly; do not silently return an
+unmodified building on failure. Declare the three already-installed MapLibre
+tile dependencies directly rather than writing a binary parser or adding a
+separate rendering engine. Provider footprint changes require rechecking this
+conservative replacement.
+
+Show the F shell from zoom 14, matching the tile replacement range. Selecting F
+on the map opens its floor; choosing a destination during an off-campus GPS
+journey does not force the indoor view. Preserve manual From/To and routing
+limits. GPS may share this geographic view but is not indoor position evidence.
+Do not treat the other schematic buildings as geographically aligned.
+
 ## Use explicitly selected journey endpoints instead of assumed indoor GPS
 
 Use the same reusable, keyboard-accessible searchable picker for From and To.

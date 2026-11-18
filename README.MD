@@ -10,6 +10,15 @@ entrances and parking do not imply verified pedestrian access or available space
 
 ## Choose your journey
 
+**New pilot: Building F over the street map.** The campus overview and F keep
+roads, parking and neighbouring provider buildings visible. Tap F to open its
+existing floor in place, or search F114 in To. Only F's provider polygon is
+replaced, even where it shares a vector-tile feature ID with other buildings.
+Exterior, Top-down, 3D buildings and Follow preview remain on the same map.
+F's plan is proportionally aligned to its OSM facade; this is approximate,
+not surveyed or proof of indoor GPS accuracy. Other interiors retain their
+existing schematic previews while this approach is tested.
+
 Use the two searchable dropdowns:
 
 - **From:** type or select your current location, such as **parking lot D**,
@@ -23,86 +32,62 @@ The dropdowns support arrow keys, Enter and Escape. Editing either endpoint
 removes the previous route until a valid location is selected.
 
 For a working route example, select **F / Corridor by washrooms** as From and
-**F114** as To. The reviewed corridor approach displays automatically. You can
-also choose supported F rooms as endpoints; the route starts in the corridor
-alongside the starting room, not inside it. Select **Follow preview** in the
+**F114** as To. The calculated path through the corridor and into the room
+displays automatically. You can also choose supported F rooms as endpoints.
+Select **Follow preview** in the
 camera dropdown for manual Back/Next. A manual start does not request GPS.
 
-Parking, services and other buildings can be selected now, but **their connected
-walking routes are not mapped yet**. The app explains missing connections instead
+Click a parking lot to fill **From**. **Parking F → F114** calculates one path
+from the lot's sidewalk access through the plan's entrance and into the room.
+Current entrance and room access are not field-verified. Other parking, service and cross-building walking
+connections are not mapped yet. The app explains missing connections instead
 of drawing a line through walls. A service's building is known, not necessarily
 its floor. From is not saved; Copy link shares the destination and chosen room floor.
-The Campus scene still needs geographic registration before displaying real GPS.
+The remaining schematic interiors still need geographic registration before
+displaying real GPS.
 
-Map-display and camera dropdowns replace the large Map options panel. Source PDFs
-and limitations remain under About and destination details.
+**Scope.** Choose **From** and **To**; the app shows the walking route with its
+distance and an approximate time ("Walk 290 m, about 4 min"). It does not use GPS
+or phone location (that can say you are on the property, not which building or
+room), and it does not give driving directions. The map is locked to the campus
+and a small margin, and opens top-down.
 
-Street View uses MapLibre and OpenFreeMap streets with OpenStreetMap building
-and parking footprints. **Enable location** requests outdoor positioning and shows
-a blue dot with an accuracy area in Street View only. Pan to inspect the map;
-use **Stop location** to end tracking. With location enabled and Auto view selected,
-the app chooses the view for you:
+A route starts at the middle of the chosen lot and follows mapped OpenStreetMap
+sidewalks, paths and parking aisles to Building F's south entrance and, inside, to
+F110, F112 or F114. Other destinations say they have no mapped entrance yet and
+draw nothing. The paths are community data and the entrance/doors come from the
+plans; field-check both. Tap a parking lot on the map to set **From**.
 
-- **Street View / Parking & arrival:** the provider's roads, buildings and nearby
-  places, plus campus parking overlays. Browsing shows parking. A selected building
-  gets a simple marker and a **View building in Campus View** handoff.
-- **Campus View / Buildings & services:**
-  lightweight, semi-transparent grey 3D buildings and floor divisions on a clean
-  neutral background, without an image floor or provider scenery. Tap a building
-  to load its interior in place, initially overhead on its first above-ground
-  floor. Select **Exterior**, **All floors** or an individual
-  level through one floor selector. Indoor guidance and **Overhead** use cameras on
-  this same scene, not another floor viewer. Services, including both Tim
-  Hortons buildings, are searchable/browsable; selected services explicitly
-  distinguish a building assignment from an unmapped floor or exact position.
-  This is also the browsing default when location is not confirmed. Search finds
-  destinations in either view without forcing an off-campus user out of Street View.
+The From/To panel holds the route summary and collapsible **Destination details**;
+nothing floats over the map. The floor and camera menus and Follow Back/Next sit at
+the map's bottom-left. **Buildings & landmarks** expands without a modal. The F
+floor appears on the geographic map; other interiors retain their schematic
+previews and individual floor controls.
 
-A reliable off-campus reading selects Street View; arrival within the approximate
-mapped campus area selects Campus View automatically. Weak GPS or a reading near
-the boundary holds the previous view. Denied/stale location is explained rather
-than guessed. An existing browser permission grant resumes location; otherwise
-**Enable location** asks permission. A stale watch can recover when returning to
-the app, but explicit **Stop location** prevents that foreground restart.
-
-**Road directions (Google Maps)** opens external driving navigation to the campus.
-The app itself does not calculate a road route or confirm the final vehicle
-entrance. The link does not include this app's GPS readings.
-
-The main map-mode switch and camera button row have been replaced by compact
-journey status and direct map-display/camera dropdowns. Destination cards keep the
-building/floor visible; **Details & directions** expands secondary information.
-Camera framing accounts for these overlays rather than placing the floor behind
-them. Use the Map display dropdown to explore another
-view, choose a camera, stop location or read the original PDF. Browsing pauses
-automatic switching until you choose Automatic again; it does not stop GPS.
+To refresh the walkway data: `node scripts/importCampusWalkways.mjs` (optionally
+pass a saved Overpass JSON response when the public servers are busy).
 
 The original PDF is a reference document under About, not the Campus
-background. The **Campus overview** camera choice frames the buildings.
-Provider heights in Street View can include
-estimates. Known provider service labels inside
+background. The **Campus overview** camera choice returns to the standard view.
+Known provider service labels inside
 their mapped buildings (including both Tim Hortons locations) open the same
-destination cards as search. Unmatched places use a provider-labelled card.
-No duplicate popup is opened alongside the destination card.
+destination details as search. Unmatched places use a provider-labelled summary.
 
-Selection and location tracking survive switching. Campus View stays within the
-schematic building area; Street View stays unrestricted. GPS is shown only in Street View,
-never on the schematic or an indoor floor. The original legend remains available
-through its reference PDF link.
-In-app driving routes are not calculated; verified campus-wide walking routes and travel times are
-not available. No live AI extraction service is connected.
+Other schematic previews stay within their building area. The original legend
+remains available through its reference PDF link.
+Verified campus-wide walking routes are not available. No live AI extraction
+service is connected.
 
 ## Finding a building from a room code
 
 Search **F114** in To and select its result to focus the room on the existing Campus
 map after arrival, or use Map display to browse Campus View. Choose your actual
-starting position in From; a supported corridor approach calculates automatically.
+starting position in From; a complete path calculates automatically for connected endpoints.
 Select Follow preview and use **Back / Next** to move a marker along the highlighted
-**plan-based corridor approach**. Use **Overhead** to see the same route
+**plan-based route**. Use **Top-down** to see the same route
 and room from above, without losing progress. This is manually stepped guidance,
-not live indoor location. It stops alongside the room; check campus signs for
-the final door. F has 19 indexed rooms and approaches to 11 destinations.
-Unsupported rooms explicitly show no reviewed approach.
+not live indoor location. F has 19 indexed rooms; F110, F112 and F114 are
+connected through source-plan thresholds. Unsupported rooms show no route.
 
 F has basic selectable room floors, low grey cutaway walls, a white corridor,
 washrooms and source-marked entrances. Internal doors and stair/lift connections
@@ -118,8 +103,8 @@ cutaway walls, with simplified outlines instead of extruding every CAD detail.
 Complete source PDFs remain available for comparison.
 
 All supplied floors show reviewed printed room numbers: 387 label occurrences
-across 23 floors, including repeated numbers. Labels do not disappear when zooming
-out; nearby labels use compact leader-line callouts. Beyond the F pilot these are
+across 23 floors, including repeated numbers. Labels stay anchored and declutter
+when zooming out, rather than moving to callouts. Beyond the F pilot these are
 searchable source-plan locations, not newly verified routes. Printed numbers
 do not establish floor identity, current room use or access.
 
@@ -141,18 +126,13 @@ preserves the selected service and building, including the chosen branch of a
 multi-location service. Room-search links preserve their unverified context.
 Links work only for people who can access the hosted app.
 
-## Phone location and map data
+## Map data
 
-- Actual phone location requires an **HTTPS deployment** and browser permission.
-  The current `127.0.0.1` preview is local to the development computer; opening
-  that address on a phone does not open this app. Plain HTTP over the LAN is
-  generally insufficient for location permission.
-- Coordinates are not stored or submitted by this app. The basemap provider
-  receives tile requests for the area in view. Stop location clears the watch;
-  stale readings disappear after 30 seconds. GPS does not locate indoor rooms.
-- Positioning was tested using simulated browser readings. Campus field
-  validation, geographically registered entrances, turn-by-turn instructions
-  and offline navigation are still pending.
+- There is no live location. The app never asks the browser for the device's
+  position; the student chooses **From**. Nothing about a chosen start is stored
+  or submitted. The basemap provider receives tile requests for the area in view.
+- Campus field validation, geographically registered entrances and offline
+  navigation are still pending.
 - Initial map-style loading still requires internet, even though Campus View hides
   provider layers. If loading fails, retry or open the complete source PDF.
 - [Geographic footprint data](school-navigator/src/campus/barrieGeography.json)

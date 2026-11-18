@@ -2,6 +2,66 @@
 
 ## Vision
 
+### Scope: choose From and To, see the route
+
+The app does one job: a student picks **From** (a parking lot, building, service or
+room) and **To**, and the app shows a calculated walking path with distance and an
+approximate time. Everything else is out of scope.
+
+- **No live location.** GPS or phone location can say a person is on the property,
+  not which building, floor or room, so it is not used. The student chooses From.
+- **No driving.** The app does not give road directions or suggest parking; there
+  is no Drive/Walk switch and no Google Maps link.
+- **Campus-only map.** The map is locked to the campus plus a small margin, opens
+  top-down at a 97.5-degree bearing, and offers no other part of the city.
+
+There is no floating destination card. The From/To panel carries a route summary
+("Walk 290 m, about 4 min", or why no route exists) and a collapsible Destination
+details section. Floor and camera selectors, and Follow preview Back/Next, are
+compact controls at the map's bottom-left. Parking lots and buildings are both
+tappable on the map; tapping a lot sets From.
+
+Walking routes run over `campusWalkways.json`, OpenStreetMap sidewalks, paths,
+crossings and parking aisles imported by `scripts/importCampusWalkways.mjs`. Each
+of the 14 lots joins that network at its centre (Lot F keeps its reviewed
+sidewalk access); Building F's south entrance and corridor graph join it at the
+mapped south sidewalk spur. Only Building F and rooms F110, F112 and F114 have
+entrances, so other destinations report that clearly instead of drawing a guess.
+Earlier sections below describing GPS, Street View and Drive/Walk are superseded.
+
+### F pilot: calculate routes from connections
+
+Parking taps set From without replacing To. The builder and campus navigator
+share a shortest-path solver. The F pilot uses mapped sidewalk and corridor
+segments as data, not saved From/To routes. Parking F's sidewalk access,
+the source-marked south entrance, the corridor and three room thresholds
+form one graph. The route preview shows one continuous start-to-finish path
+for connected endpoints. Entrance and room access are not field-verified.
+Floor labels stay anchored and hide on overlap or at distant zoom.
+
+### Current pilot: Building F over the geographic map
+
+The campus overview and F now retain the provider street map beneath the custom
+F shell and selected floor. Roads, parking and neighbouring provider buildings
+remain visible. Opening F loads only its existing interior; Exterior restores
+the low-poly shell. Top-down, 3D and manual Follow preview use the same map.
+F's facade endpoints register the plan to the stored OSM outline through a
+shape-preserving Mercator transform. This is approximate display alignment,
+not surveyed positioning, a new door model or expanded routing.
+
+The provider merges multiple buildings into one multipolygon feature with a
+shared ID. A bounded tile protocol removes only complete F polygon parts,
+including tile-clipped parts, retaining other buildings and every other source
+layer. No whole-feature ID exclusion or opaque ground mask is used. It reuses
+MapLibre's already-installed vector-tile utilities, now declared directly.
+
+Other selected building interiors retain their existing schematic scene and
+floors; they have not been geographically registered by this pilot. Switching
+between those previews and F retains one MapLibre instance. Outdoor GPS can
+appear on the geographic map, including the F view, but never chooses a room,
+floor or manual corridor origin. Physical alignment still needs an on-campus
+check before treating it as navigation-grade.
+
 ### Current milestone: choose From and To
 
 Two compact searchable dropdowns let the student declare a starting location and
@@ -36,7 +96,7 @@ Floor geometry and doors are not redrawn in this iteration.
 Start Campus View overhead. Selecting a building opens its first supplied
 above-ground floor, not a translucent stack of every floor. Exterior, stacked
 above-ground floors, individual floors and Basement remain available in the
-same dropdown. Street View and the automatic location-led handoff remain.
+same dropdown. The former automatic location-led handoff is documented below.
 
 All 23 supplied floors carry reviewed printed room labels: 387 occurrences,
 including repeated numbers and source sheets whose numbers do not match their
