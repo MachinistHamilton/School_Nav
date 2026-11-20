@@ -211,3 +211,31 @@ npm run build
 
 See [PROJECT.md](PROJECT.md), [TASKS.md](TASKS.md) and [DECISIONS.md](DECISIONS.md)
 for the current direction, proof-of-concept evidence and architectural decisions.
+
+
+# AI Usage and Tools used in development
+for this project I used Github Copilot inside VScode to develope my app by prompting variouse models in the Agent Chat. ChatGPT Astra 6.0, Claude Saunet, Copilot Fusion where the models used most often. I started by asking the agent to create the project.md and decisions.md to track what is done each iteration to hold record of the current state of developement.
+
+## sample of prompts used in chat
+1)  
+  befor expanding , i feel what we have is not        functioanlly there yet. no proof of concept . 
+
+  the upload map and extract seems to be do hard and scope to large.
+
+  maybe we pivot into a engine for me the Adim to build maps and save them , then the user has a Nav app version to guide them.
+
+2) 
+  We could have used the closer entrence , and the interior path goes throw walls to get to destination , we need to use the hallway.
+
+3) 
+  good, please test some edge cases and use cases for  review and deelopment
+
+  # Future Improvements
+  - I think the 3D building could be better and more detailed.
+  origionaly all maps where 3D but i jsut couldent get interior maps to be accurate enough across the whole campus.
+
+  - The  View could also be more intuitive, almost like a Car GPS aligning to where your facing.
+
+  - Actual GPS or Mobile data location to pin point user location would be nice to develop.
+
+  - A message and alert banner for school alerts like snow closures would be really good. 
