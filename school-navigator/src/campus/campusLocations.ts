@@ -1,6 +1,6 @@
 import { barrieBuildings, campusLandmarks, campusPlaces, type BuildingCode, type CampusFeatureId } from './barrieCampus'
 import type { LngLat } from './campusGeography'
-import { approachHub, buildingApproach, campusWalk, hasWalkingNode } from './campusWalkingGraph'
+import { approachHub, buildingApproach, campusWalk, hasWalkingNode, type PlanPlace } from './campusWalkingGraph'
 import { verifiedRooms } from './interiors/indoorData'
 import { allPlanRooms, fEntrances, floorLabel, type PlanRoom } from './interiors/interiorPlans'
 
@@ -19,7 +19,8 @@ export const campusLocationChoices: CampusLocationChoice[] = [
   ...fEntrances.map((start) => ({ id: `start:${start.id}`, label: `F / ${start.id === 'lower' ? 'Corridor by washrooms' : 'Inside right-hand entrance'}`,
     detail: 'Building F / Level 1 / reviewed inside-corridor position', featureId: 'F' as const, startId: start.id,
     keywords: `F entrance corridor ${start.name}` })),
-  ...campusLandmarks.map((item) => ({ id: `feature:${item.id}`, label: item.name, detail: item.kind, featureId: item.id,
+  // Campus entrances are street gates with no mapped position, so no route can start or end at one.
+  ...campusLandmarks.filter((item) => item.kind !== 'Campus entrance').map((item) => ({ id: `feature:${item.id}`, label: item.name, detail: item.kind, featureId: item.id,
     keywords: `${item.name} ${item.kind === 'Parking' ? item.name.replace('Parking ', 'parking lot ') : ''}` })),
   ...campusPlaces.flatMap((place) => place.buildings.map((building) => ({ id: `service:${place.id}:${building}`,
     label: `${place.name} / Building ${building}`, detail: 'Service / building location; floor not established', featureId: building, placeId: place.id,
@@ -37,7 +38,7 @@ function normalized(value: string): string {
 
 export function searchCampusLocations(query: string): CampusLocationChoice[] {
   const text = normalized(query)
-  if (!text) return campusLocationChoices.filter((item) => !item.room)
+  if (!text) return query.trim() ? [] : campusLocationChoices.filter((item) => !item.room)
   const roomCode = text.replace(/^room\s+/, '').replace(/\s/g, '').toUpperCase()
   const exactRooms = campusLocationChoices.filter((item) => item.room?.code === roomCode)
   if (exactRooms.length) return exactRooms
@@ -55,7 +56,7 @@ export function destinationLocation(featureId: CampusFeatureId | null, placeId: 
   return matches.length === 1 ? matches[0] : null
 }
 
-export type CampusJourney = { status: 'ready'; points: LngLat[]; levels: (number | null)[]; ways: ('stair' | 'lift' | null)[]; metres: number; from: string; to: string; indoor: boolean
+export type CampusJourney = { status: 'ready'; points: LngLat[]; levels: (number | null)[]; ways: ('stair' | 'lift' | null)[]; plan: (PlanPlace | null)[]; metres: number; from: string; to: string; indoor: boolean
   floor?: { buildingId: BuildingCode; level: number }; note?: string }
   | { status: 'waiting' | 'unavailable' | 'same'; message: string }
 
@@ -95,13 +96,16 @@ export function planCampusJourney(from: CampusLocationChoice | null, to: CampusL
     const finishNote = (choice: CampusLocationChoice) => choice.featureId === 'F' ? ' The way inside to this room isn’t mapped yet.'
       : choice.room ? ' The way inside to this room isn’t mapped yet.'
         : buildingApproach(choice.featureId)?.kind === 'entrance' ? '' : ' Its entrance and the way inside aren’t mapped yet.'
+    const own = new Set<string>([from.featureId, to.featureId])
+    const through = [...new Set(walk.plan.flatMap((place) => place ? [place.buildingId] : []))].filter((id) => !own.has(id))
     const notes = [
+      through.length > 0 && `Cuts through Building ${through.join(' and ')}. Check it is open; some doors lock after hours.`,
       finish.partial && `Ends at ${approach(to)}.${finishNote(to)}`,
       start.partial && `Starts at ${approach(from)}.`,
       derived && (checked ? 'The room door was checked on site; entrances, stairs and corridors are still read from the floor plans.'
         : 'Doors and indoor paths are read from the floor plans, not field-verified.'),
     ].filter((note): note is string => !!note)
-    return { status: 'ready', points: walk.points, levels: walk.levels, ways: walk.ways, metres: walk.metres, from: label(from, start.partial), to: label(to, finish.partial),
+    return { status: 'ready', points: walk.points, levels: walk.levels, ways: walk.ways, plan: walk.plan, metres: walk.metres, from: label(from, start.partial), to: label(to, finish.partial),
       indoor: !!floorChoice, floor: floorChoice ? floorChoice.startId ? { buildingId: 'F', level: 1 }
         : { buildingId: floorChoice.room!.buildingId, level: floorChoice.room!.level } : undefined, note: notes.join(' ') || undefined }
   }

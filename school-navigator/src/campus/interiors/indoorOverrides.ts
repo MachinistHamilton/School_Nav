@@ -3,7 +3,7 @@ import type { Point2 } from '../../types/school'
 // The generated indoor data (scripts/buildCampusIndoor.mjs) is a best guess from the plan drawings.
 // Overrides are a small, hand-made layer on top of it, saved separately so regenerating never loses
 // a correction. Everything is in each floor's plan coordinates (PDF points).
-export interface IndoorEntrance { p: Point2; n: number; g?: number; a?: number; ov?: 1; v?: 1 }
+export interface IndoorEntrance { p: Point2; n: number; g?: number; a?: number; ov?: 1; v?: 1; k?: 1 }
 export interface IndoorStair { c: Point2; b: [number, number, number, number]; n: number; g?: number; a?: number; ov?: 1; v?: 1 }
 export interface IndoorLift { c: Point2; n: number; g?: number; a?: number; ov?: 1; v?: 1 }
 export interface IndoorRoom { code: string; c: Point2; d: Point2; w: number; est: number; n: number; ok: number; ov?: 1; v?: 1 }
@@ -16,6 +16,8 @@ export interface IndoorFloor {
   lifts: IndoorLift[]
   unit: number | null
   shapes: { rooms: { k: string[]; r: number[] }[]; halls: number[][]; shell: number[][] }
+  // Hallway paths an admin drew (flat x,y pairs), joined to the nearest corridor when the graph is built.
+  paths?: number[][]
 }
 export type IndoorData = Record<string, Record<string, IndoorFloor>>
 
@@ -30,6 +32,7 @@ export interface FloorOverride {
   entrances?: KindOverride
   stairs?: KindOverride
   lifts?: KindOverride
+  paths?: number[][]
 }
 export type Overrides = Record<string, Record<string, FloorOverride>>
 export interface DirectoryRoom { code: string; buildingId: string; level: number; point: Point2 }
@@ -95,6 +98,7 @@ function applyFloor(floor: IndoorFloor, o: FloorOverride, directory: DirectoryRo
   return {
     ...floor,
     rooms,
+    ...(o.paths?.length ? { paths: o.paths.filter((line) => line.length >= 4 && line.every(Number.isFinite)) } : {}),
     entrances: applyList(floor.entrances, o.entrances, (e, p) => ({ ...e, p }), (p) => ({ p, n: -1 })),
     stairs: applyList(floor.stairs, o.stairs,
       (s, p) => ({ ...s, c: p, b: [s.b[0] + p[0] - s.c[0], s.b[1] + p[1] - s.c[1], s.b[2] + p[0] - s.c[0], s.b[3] + p[1] - s.c[1]] }),
@@ -134,6 +138,7 @@ function prune(o: Overrides): Overrides {
         if (!Object.keys(ko).length) delete floor[key]
       }
       if (floor.doors && !Object.keys(floor.doors).length) delete floor.doors
+      if (floor.paths && !floor.paths.length) delete floor.paths
       if (!Object.keys(floor).length) delete levels[level]
     }
     if (!Object.keys(levels).length) delete o[building]
@@ -197,6 +202,14 @@ export function addItem(o: Overrides, building: string, level: number, kind: Exc
   })
 }
 
+export function addHallPath(o: Overrides, building: string, level: number, points: Point2[]): Overrides {
+  return edit(o, building, level, (floor) => { (floor.paths ??= []).push(points.flatMap((p) => round(p))) })
+}
+
+export function removeHallPath(o: Overrides, building: string, level: number, index: number): Overrides {
+  return edit(o, building, level, (floor) => { floor.paths?.splice(index, 1) })
+}
+
 export function restoreRemoved(o: Overrides, building: string, level: number): Overrides {
   return edit(o, building, level, (floor) => {
     for (const key of ['entrances', 'stairs', 'lifts'] as const) if (floor[key]) delete floor[key]!.remove
@@ -207,7 +220,7 @@ export function countOverrides(o: Overrides): number {
   let total = 0
   for (const levels of Object.values(o)) {
     for (const floor of Object.values(levels)) {
-      total += Object.keys(floor.doors ?? {}).length
+      total += Object.keys(floor.doors ?? {}).length + (floor.paths?.length ?? 0)
       for (const key of ['entrances', 'stairs', 'lifts'] as const) {
         const ko = floor[key]
         if (ko) total += Object.keys(ko.move ?? {}).length + (ko.verify?.length ?? 0) + (ko.remove?.length ?? 0) + (ko.add?.length ?? 0)

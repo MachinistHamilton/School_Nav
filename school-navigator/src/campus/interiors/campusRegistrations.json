@@ -91,16 +91,16 @@
   }
  },
  "K": {
-  "a": -0.080121,
-  "b": 0.164273,
-  "tx": -8868366.22,
-  "ty": -5529236.12,
+  "a": -0.026226,
+  "b": 0.153125,
+  "tx": -8868434.62,
+  "ty": -5529375.65,
   "metricsPlan": {
-   "iou": 0.687,
+   "iou": 0.708,
    "runnerUpIou": 0.683,
-   "rotationDegrees": 116,
-   "mercatorMetresPerPoint": 0.1828,
-   "plateOverFootprint": 1
+   "rotationDegrees": 99.7,
+   "mercatorMetresPerPoint": 0.1554,
+   "plateOverFootprint": 0.72
   }
  },
  "M": {

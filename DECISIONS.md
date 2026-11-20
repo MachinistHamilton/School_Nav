@@ -1,5 +1,63 @@
 # Architecture decisions
 
+## Read the plans' arrows to the next building as passages
+
+Each plan draws an arrow at the end of a hall that leaves toward a neighbouring building. On the ground
+floor most of these double as street doors, but on upper floors they are the only way between buildings
+(the campus is on a slope, so a building's second floor can be level with the next one's ground). A pointer
+with no hall in front of it, or a small one, is therefore a link (`k`), attached to the hall behind it and
+kept out of the street-entrance list. Links pair with the nearest entrance or arrow of another building on
+the same floor number within 50 m. This is why a route can cross D, E, C and K inside and why A2 and H2
+have a step-free way (through J, E and N, which have lifts). Pairing is by distance, so a stray triangle
+without a partner does nothing.
+
+## Fix placement first, then give the admin tools for what data cannot know
+
+Routes are only as right as where things are. Overlaying every plan on aerial imagery showed registration
+was right for nine buildings and wrong for K, whose irregular OpenStreetMap footprint let the overlap
+search settle on a rotated, oversized fit. The fit now breaks near-ties with the plan's outer doors (which
+must lie on the footprint edge) and tries the street-grid headings for a rectilinear plan that fits poorly.
+Imagery is used only to check this, never shipped (its terms do not allow redistribution as a basemap).
+What data cannot know, an admin supplies in separate files that regeneration never overwrites:
+`campusPaths.json` (sidewalks drawn or hidden) and, per floor, `campusOverrides.json` (doors, entrances,
+stairs, lifts and now hallways). Drawn paths join mapped ones within 8 m at the ends and 1.5 m along them,
+and count as mapped paths for entrances. A hidden path is simply left out of the graph.
+
+## Derive halls from the outline where the plan does not fill them
+
+Some plans (K2, A1, A2) draw a hall as outline strokes only, so no corridor was found, rooms in a
+merged block all got the one door that did touch a corridor, and routes ran straight through the
+block ("through walls"). `buildCampusIndoor.mjs` now retries a floor with `fillEnclosedHalls` when
+many doors were guessed or shared: it closes gaps narrower than about 30 m between room blocks and
+outlines, treats what is left (and not a room) as hall if it touches a hall that was found, and keeps
+that reading only if it reduces guessed doors without losing routable rooms. Each room's door is then
+the hall-facing outline point nearest its own label. A flood from the page edge was tried first and
+rejected: entrance gaps leak. Arrow tips that are nearly equilateral are chosen by orientation
+(multiples of 45 degrees), which recovered real entrances (K2 south, H1) and dropped fake ones that
+were really links to other buildings. Rooms drawn as one shape with one doorway still share a door.
+
+## Open the floor plan automatically, and let routes cut through buildings
+
+A "Map | Inside" switch was missed by the user and clicking to see a plan is not intuitive, so the
+plan now opens by itself beside the map (below it on phones) whenever a room is the From or To, with
+Expand / Hide and a reopen pill; the choice is keyed to the From/To pair so a new route resets it.
+For routing, students walk through buildings, so a flat 400 m building penalty was wrong. Each
+entrance now joins the walkways at the nearest point of up to three ways, a door costs 12 m, ground
+crossing inside a building is cheap, and entrances of different buildings within 30 m on one level
+are linked as passages (distance-based because registration error is several metres). The route
+note warns that a cut-through building must be open, as there is no opening-hours data.
+
+## Show interiors as flat floor plans, not a 3D overlay on the street map
+
+Overlaying plans on the real map needed every floor registered to the world, and the data cannot
+do that reliably (K2 is visibly off); the extruded walls also read as CAD. The inside view now draws
+each floor as a flat SVG in its own plan coordinates (`planScene.ts`, `FloorPlanView.tsx`), so no
+registration is involved. The walking graph remembers each indoor node's plan position, and the
+route is split per floor (`planRoute.ts`). Registration is still used to join an entrance to the
+outdoor path, where a small error is harmless. Style is deliberately soft and illustrated (rounded
+tiles, tints picked per room code, icons) rather than architectural. The 3D code stays only for
+review mode until that moves onto the plan view.
+
 ## Corrections are a separate file, applied on top of generated data
 
 `campusIndoor.json` is regenerated from the PDFs, so hand edits to it would be lost. Instead

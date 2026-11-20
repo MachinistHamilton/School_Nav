@@ -1,6 +1,120 @@
 # Development milestones
 
-## Current iteration - Review mode for doors, stairs and entrances
+## Current iteration - Routes through connected buildings
+
+- [x] A route now ends (or starts) 2 m inside the room's door instead of at the room's centre, so the last
+  leg is short and the pin sits at the doorway.
+- [ ] Nearest entrance: on 1,022 sampled lot-to-room routes the chosen walk is shorter than, or within 15%
+  of, the walk via the straight-line-nearest door in nearly every case where the two differ (145 of 187),
+  so the router is picking the shorter walk. If it still feels wrong, the cause is probably a real door
+  that is not in the data; needs the From/To of a concrete case.
+- [x] Report: Parking D to K219 went around by the road (J, A) instead of straight through the buildings
+  that connect. Cause: the plans draw a small arrow at the end of a hall for "to the next building"
+  ("K | University Centre"); upper-floor ones were too small to be read (C2 and C3 had none) or were
+  dropped as "no hall in front". The graph only joined buildings whose street doors were within 30 m.
+- [x] The generator now reads those small arrows, attaches them to the hall behind them and marks them
+  as links (`k` on the entrance). A link is not a street door: it joins the nearest entrance or arrow of
+  another building on the same floor within 50 m. Floor numbers agree across joined buildings (C2 to E2,
+  K2, J2, M2; C3 to K3; C1 to E1, K1; H2 to N2; A2 to J2).
+- [x] Parking D to K219 is now out, in through D, E, C and K1, up K's stairs (430 m, 15 steps), matching the
+  route drawn by hand in the report. Every room is now reachable step-free, because A2 and H2 join floors
+  that have lifts (the tests and browser checks that expected "no step-free way" to A217 were updated).
+- [ ] E2's arrow toward H2 and K2's toward Founders (B) are not paired (no plan for B; E2 hall not found).
+- [ ] C1 has several small triangles near its top and bottom edges read as links; unmatched ones are
+  harmless (no partner) but should be filtered or confirmed in review mode.
+- [ ] Review mode cannot yet draw or hide a link; add "passage" to its tools.
+
+## Previous iteration - Map and plan layout across screen sizes
+
+- [x] The map canvas now shrinks to the space left by the plan (beside it above 1100 px wide, under it
+  below that and on phones) instead of being padded behind it. Before: the route end sat under the plan
+  on desktop (up to 16% of route points hidden) and on phones the map had 66 px of height (0% of the
+  route visible; 197 px wide on a 768 px tablet).
+- [x] Measured on 9 viewports x 5 routes (desktop 1833x768, 1440x900, 1280x720, tablet both ways, three
+  phones, landscape phone): all routes 100% visible and filling 49 to 85% of the visible map.
+  Visible map: 674x708 (1833 wide), 390x189 (iPhone-size), 360x130 (small phone).
+- [x] Phone: plan height 40% (36% on short screens), route panel sheds step-free helper text, Places chip
+  and (short screens) the step list while the plan is open; zoom buttons run along the bottom; map credits
+  start folded on small maps.
+- [ ] A 360x640 phone still leaves a 130 px map strip; consider a draggable plan sheet.
+- [ ] Phone landscape wraps the plan title ("Building F") onto two lines.
+- [ ] Move the viewport script (views.cjs, 45 checks) into the repo with CI.
+
+## Previous iteration - Correct locations: registration, sidewalks, hallways
+
+Focus: entrances, sidewalks, hallways and stairs must be in the right place and orientation.
+Checked by laying every registered plan over aerial imagery (dev-only reference, not shipped).
+
+- [x] Audit result: nine of ten plans sat correctly on their roofs; K was wrong (the best overlap with
+  its irregular OpenStreetMap footprint was a rotated wrong fit: 124 degrees, scale 18% too big, 42 of 82
+  shell points up to 17 m outside the footprint). Now 99.7 degrees on the campus grid, 0 of 82 outside.
+  K2 and K3 floors re-aligned with it (outside points down from 108 to 31 and 79 to 17).
+- [x] Fit script: ties between near-equal placements are broken by how close the plan's outer doors lie to
+  the footprint edge; a rectilinear plan with a poor fit is also tried on the campus street grid (8 degrees
+  plus quarter turns). Run order is now build, fit, align (the fit reads entrances from the build).
+- [x] Sidewalks: admin layer over OpenStreetMap in `campusPaths.json` (draw a sidewalk or steps, hide a
+  wrong mapped path), joined to mapped paths at both ends; entrances can join them too. Drawn and hidden
+  in review mode (About, Review doors and stairs, Sidewalks and paths), saved as a draft in the browser.
+- [x] Hallways: a floor override `paths` (draw hallway in review mode), joined to the nearest corridor.
+- [x] `dataQuality.test.ts` guards plan fit, entrances on the wall and near a path, and stair or lift
+  continuity between floors.
+- [ ] Use the new tools on site: trace the 12 entrances that are 15 to 22 m from any mapped path
+  (A x4, D x2, E, H, J x2, K x2) and check each building's doors.
+- [ ] OpenStreetMap footprints omit wings of A, C and others; the plan outline is the better wall.
+  Consider drawing the wall from the plan and using the footprint only for placement.
+- [ ] Upper-floor arrows that point to a neighbouring building are not read as passages.
+- [ ] Review mode still draws on the 3D map; move it to the flat plan view.
+
+## Previous iteration - Auto floor plan, closest entrance, cut through buildings
+
+- [x] The floor plan opens by itself beside the map (below it on a phone) whenever a room is the
+  From or To. Expand / Hide on the plan; a "See inside Building X" pill brings it back. The choice
+  lasts for that route only. Building chips switch between buildings on a route.
+- [x] Phone layout: plan is a bottom sheet; the route panel drops its extras while it is open;
+  expanded plan starts below the route panel. The old 3D camera/floor pickers show only in review.
+- [x] Entrances snap onto the nearest point of up to three walkways (not one nearest node), a door
+  costs 12 m instead of a 400 m building penalty, and entrances of different buildings within 30 m
+  on one level are linked, so a route may cut through buildings (A to J, H to N). Directions say
+  "Go in through Building X", and the route notes say to check the building is open.
+  Entrance mismatches in 112 sampled routes: 9 to 2.
+- [x] Route inside a building follows the halls. Plans that only outline a hall (K2, A1, A2) had no
+  corridor found, so rooms in a block shared one far-away door and the route ran through the block.
+  The generator now derives the hall from the outline when a floor has many guessed doors, gives each
+  room its own door nearest its label, and fixes entrance arrows with near-equilateral heads. Guessed or
+  shared doors: 26 guessed and 56 shared before, 3 guessed and 27 shared after (355 rooms).
+  K201, K203 and K209 now have a way in. Directions drop an "in then straight out" door pair.
+- [ ] Rooms the PDF merges into one shape with a single doorway (E1 centre, M2 north, E118 to E119)
+  still share a door; they need review mode or the per-room walls.
+- [ ] Upper-floor arrows that point out of a building (links to neighbouring buildings) are not read
+  as entrances; model them as passages between buildings.
+- [x] Edge-case sweep (13,343 routes: every lot to every routable room and back, sampled room to room,
+  buildings; plus 58 browser checks on desktop and phone). Fixed: directions dropped the walk up to
+  a door (about 60 m on 9,000 routes); campus entrances were offered in From/To but can never route;
+  step-free was hidden on phones while the plan was open; punctuation-only searches returned everything.
+  Kept as tests: route well-formedness, directions add up, no entrance choices, punctuation search.
+- [ ] Browser use-case script (usecases.cjs) is not in the repo yet; move it in with CI.
+- [ ] Rooms without a way in: F117, F125A, F126A, F126B, F127-F130 (they route to F's entrance only).
+- [ ] Route length includes +12 m per floor climbed (effort); the step list shows walked metres only.
+- [ ] Building B has no floor plan, so it cannot be routed through: needs its PDF.
+- [ ] Run F through the generic derivation so F117, F125A, F126A-F130 and its entrances join the network.
+- [ ] Fix K2 (alignment nudge, clipped north-west wing); no opening-hours data (doors may be locked).
+- [ ] Show the indoor legs of multi-building routes together (one building at a time via chips today).
+- [ ] Frame the map on the whole route when the plan is beside it.
+
+## Previous iteration - Pivot: friendly flat floor plans instead of the 3D overlay
+
+- [x] Floor-plan view: clean flat plan drawn from the cleaned
+  shapes, soft room tints, stairs/lift/entrance icons, labels, animated route, destination pin,
+  floor tabs (dot = route is on that floor), "Stairs up to L2" notes, pan/zoom/pinch.
+  Drawn in each floor's own coordinates, so floors cannot be misaligned.
+- [x] The outdoor map no longer draws 3D building interiors (only in review mode).
+- [x] Phone layout (see the iteration above).
+- [ ] Flatten the outdoor map style too (muted campus palette, no grey 3D shells), then delete the
+  3D interior and wall-gap code.
+- [ ] Review mode on the plan view (edit dots on the plan, not on the skewed map).
+- [x] Routes through two buildings can be viewed per building (chips); a joined view is still open.
+
+## Previous iteration - Review mode for doors, stairs and entrances
 
 - [x] `campusOverrides.json`: hand corrections layered over the generated indoor data (move or
   verify a door, give a room with no door one, add/move/hide/verify entrances, stairs and lifts).

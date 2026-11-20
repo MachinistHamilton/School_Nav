@@ -42,8 +42,11 @@ interface Props {
   onRoomSelect: (code: string) => void
   selectedService?: CampusPlace
   // Review mode: points drawn over the floor, and every map click goes to onClick instead of selecting.
-  review?: { points: ReviewPoint[]; onClick: (position: [number, number]) => void }
+  review?: { points: ReviewPoint[]; lines?: ReviewLine[]; onClick: (position: [number, number]) => void }
 }
+
+// Sidewalks the admin drew (or is drawing), and mapped ones marked hidden.
+export interface ReviewLine { coords: [number, number][]; kind: 'admin' | 'steps' | 'pending' | 'hidden'; verified?: boolean }
 
 export interface ReviewPoint {
   id: string
@@ -233,6 +236,11 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
             14, 3 + width, 17, 6 + width, 18.8, 7 + width, 19.4, 0] } })
       }
       // Review mode: one circle per door, entrance, stair or lift. Green ring = checked on site, red = a guessed door.
+      map.addSource('review-lines', { type: 'geojson', data: empty })
+      map.addLayer({ id: 'review-lines', type: 'line', source: 'review-lines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: {
+        'line-width': ['match', ['get', 'kind'], 'pending', 4, 'hidden', 5, 3.5],
+        'line-color': ['match', ['get', 'kind'], 'hidden', '#dc2626', 'pending', '#2563eb', 'steps', '#9333ea', ['case', ['get', 'verified'], '#16a34a', '#f97316']],
+        'line-dasharray': ['match', ['get', 'kind'], 'hidden', ['literal', [1.5, 1.5]], 'pending', ['literal', [2, 1]], ['literal', [1, 0]]] } })
       map.addSource('review-points', { type: 'geojson', data: empty })
       map.addLayer({ id: 'review-points', type: 'circle', source: 'review-points', paint: {
         'circle-radius': ['case', ['get', 'selected'], 10, 6.5],
@@ -297,6 +305,12 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
         map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = '' })
       }
       loadedMap.current = map
+      // A small map starts with the credits folded away behind the (i) button; they still open on tap.
+      if (container.current && container.current.clientWidth < 680) {
+        const credits = container.current.querySelector('.maplibregl-ctrl-attrib')
+        credits?.classList.remove('maplibregl-compact-show')
+        credits?.removeAttribute('open')
+      }
       activeMode.current = null
       setReady(true)
     })
@@ -434,6 +448,14 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       type: 'Feature', properties: { kind: point.kind, verified: point.verified, guessed: point.guessed, selected: point.selected },
       geometry: { type: 'Point', coordinates: point.position } })) })
   }, [reviewPoints, ready])
+
+  const reviewLines = review?.lines
+  useEffect(() => {
+    const map = instance.current
+    if (!map || !ready || loadedMap.current !== map) return
+    map.getSource<GeoJSONSource>('review-lines')?.setData({ type: 'FeatureCollection', features: (reviewLines ?? []).map((line) => ({
+      type: 'Feature', properties: { kind: line.kind, verified: !!line.verified }, geometry: { type: 'LineString', coordinates: line.coords } })) })
+  }, [reviewLines, ready])
 
   // When a new route appears it draws itself from the start, then drops a pin at the destination.
   const routePoints = guidance?.points

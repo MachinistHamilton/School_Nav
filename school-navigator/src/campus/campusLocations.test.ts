@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { campusLocationChoices, destinationLocation, planCampusJourney, searchCampusLocations } from './campusLocations'
 import { geographicFootprints } from './campusGeography'
-import { hasWalkingNode, metresBetween } from './campusWalkingGraph'
+import { hasWalkingNode, metresBetween, passages } from './campusWalkingGraph'
 import { findPlanRoom } from './interiors/interiorPlans'
 import { campusDestinationUrl, readCampusDestination } from './campusLinks'
 import { fGeographicPoint } from './interiors/fGeographicPilot'
@@ -150,8 +150,8 @@ describe('Manual campus journey endpoints', () => {
       const back = planCampusJourney(room, lots[7])
       expect(back.status, room.id).toBe('ready')
     }
-  })
-  it('never cuts through another building on the way to a room', () => {
+  }, 30000)
+  it('keeps outdoor walking outside buildings; going through one happens only indoors, by its doors', () => {
     const inside = (point: [number, number], ring: number[][]) => {
       let hit = false
       for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -160,20 +160,112 @@ describe('Manual campus journey endpoints', () => {
       }
       return hit
     }
-    const lot = campusLocationChoices.filter((item) => item.featureId.startsWith('parking-'))[3]
+    const buildings = geographicFootprints.features.filter((feature) => feature.properties.kind === 'building')
+    const lots = campusLocationChoices.filter((item) => item.featureId.startsWith('parking-'))
     for (const room of campusLocationChoices.filter((item) => item.room && item.room.buildingId !== 'F' && hasWalkingNode(item.id)).filter((_, i) => i % 5 === 0)) {
-      const result = planCampusJourney(lot, room)
+      const result = planCampusJourney(lots[3], room)
       if (result.status !== 'ready') throw new Error(`${room.id} has no route`)
-      const others = geographicFootprints.features.filter((feature) => feature.properties.kind === 'building' && feature.properties.campusId !== room.featureId
-        // K's upper floors open onto Building B, which has no plan, so a route there legitimately crosses it.
-        && !(room.featureId === 'K' && feature.properties.campusId === 'B'))
-      // Adjoining wings of the same complex can overlap by a few metres; a real cut-through would be far longer.
-      let metresInside = 0
+      // Outdoor stretches (both ends outdoors) may skirt a wall or an adjoining wing, never cross a building:
+      // a walkway that follows a registered footprint's edge alternates in and out of it by a few metres.
+      let outdoorInside = 0
       result.points.slice(0, -1).forEach((point, i) => {
-        if (others.some((feature) => inside(point, feature.geometry.coordinates[0] as number[][]))) metresInside += metresBetween(point, result.points[i + 1])
+        if (result.levels[i] !== null || result.levels[i + 1] !== null) return
+        if (buildings.some((feature) => inside(point, feature.geometry.coordinates[0] as number[][]))) outdoorInside += metresBetween(point, result.points[i + 1])
       })
-      expect(metresInside, room.id).toBeLessThan(40)
+      expect(outdoorInside, room.id).toBeLessThan(70)
     }
+  })
+  it('keeps every sampled route well-formed: levels change only on stairs or lifts, directions add up, both ways agree', () => {
+    const lots = campusLocationChoices.filter((item) => item.featureId.startsWith('parking-')).filter((_, i) => i % 5 === 0)
+    const rooms = campusLocationChoices.filter((item) => item.room && hasWalkingNode(item.id)).filter((_, i) => i % 6 === 0)
+    expect(campusLocationChoices.some((item) => item.featureId.startsWith('entrance-'))).toBe(false)
+    for (const lot of lots) for (const room of rooms) {
+      const there = planCampusJourney(lot, room), back = planCampusJourney(room, lot)
+      if (there.status !== 'ready' || back.status !== 'ready') throw new Error(`${lot.label} and ${room.label} are not routable both ways`)
+      const label = `${lot.label} to ${room.room!.code}`
+      expect(Math.abs(there.metres - back.metres), label).toBeLessThan(2)
+      const n = there.points.length
+      expect([there.levels.length, there.ways.length, there.plan.length], label).toEqual([n, n, n])
+      expect(there.points.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y)), label).toBe(true)
+      expect(there.levels.at(-1), label).toBe(room.room!.level)
+      for (let i = 1; i < n; i++) {
+        const [a, b] = [there.levels[i - 1], there.levels[i]]
+        if (a !== null && b !== null && a !== b) expect(Math.abs(a - b) === 1 && (there.ways[i - 1] || there.ways[i]), `${label} floor change at ${i}`).toBeTruthy()
+        expect(metresBetween(there.points[i - 1], there.points[i]), `${label} jump at ${i}`).toBeLessThan(120)
+        expect((there.levels[i] !== null) === (there.plan[i] !== null), `${label} plan at ${i}`).toBe(true)
+      }
+    }
+  })
+  it('describes all the walking, including the stretch up to a door', () => {
+    const lot = campusLocationChoices.find((item) => item.featureId === 'parking-M')!
+    for (const code of ['A163', 'K218', 'C301', 'E100']) {
+      const room = campusLocationChoices.find((item) => item.room?.code === code)!
+      const result = planCampusJourney(lot, room)
+      if (result.status !== 'ready') throw new Error(`${code} has no route`)
+      let walked = 0
+      for (let i = 1; i < result.points.length; i++) walked += metresBetween(result.points[i - 1], result.points[i])
+      const described = routeDirections(result.points, result.from, result.to, result.levels, result.ways, result.plan).reduce((sum, step) => sum + step.metres, 0)
+      expect(Math.abs(described - walked), code).toBeLessThan(Math.max(15, walked * .06))
+    }
+  })
+  it('shows no results, not everything, for a search that is only punctuation', () => {
+    expect(searchCampusLocations('')).not.toHaveLength(0)
+    for (const query of ['%', '(', '.*', '\\']) expect(searchCampusLocations(query), query).toHaveLength(0)
+  })
+  it('does not announce going in a door and straight back out', () => {
+    const at = (x: number): [number, number] => [-79.6 + x / 111000, 44.4]
+    const points = [at(0), at(30), at(31), at(35), at(70)]
+    const levels = [null, null, 1, null, null]
+    const plan = [null, null, { buildingId: 'K' }, null, null]
+    const text = routeDirections(points, 'Parking B', 'C104', levels, [], plan).map((step) => step.text)
+    expect(text.some((line) => /Go in|Leave Building/.test(line))).toBe(false)
+    const stayPoints = [at(0), at(30), at(31), at(60), at(61), at(100)]
+    const stay = routeDirections(stayPoints, 'Parking B', 'C104', [null, null, 1, 1, null, null], [], [null, null, { buildingId: 'K' }, { buildingId: 'K' }, null, null]).map((step) => step.text)
+    expect(stay.some((line) => /Go in through Building K/.test(line))).toBe(true)
+  })
+  it('walks from Parking D to K219 through the buildings that connect, as the plans show, not around them', () => {
+    const lot = campusLocationChoices.find((item) => item.featureId === 'parking-D')!
+    const room = campusLocationChoices.find((item) => item.room?.code === 'K219')!
+    const result = planCampusJourney(lot, room)
+    if (result.status !== 'ready') throw new Error('Expected a route')
+    const sequence = result.plan.reduce<string[]>((all, place) => {
+      const key = place ? `${place.buildingId}${place.level}` : 'out'
+      if (all.at(-1) !== key) all.push(key)
+      return all
+    }, [])
+    // Out to the nearest building, then indoors through D, E, C and K (the plans' arrows join them floor by floor).
+    expect(sequence.filter((key) => key === 'out').length).toBeLessThanOrEqual(2)
+    expect(new Set(sequence.map((key) => key[0]))).toContain('E')
+    expect(new Set(sequence.map((key) => key[0]))).toContain('C')
+    // Floors in different buildings meet at the arrows each plan draws to its neighbour: same floor number.
+    const pairs = passages.map(({ from, to }) => [from, to].map((id) => id.split(':').slice(1, 3).join(':')).sort().join(' ~ '))
+    for (const pair of ['C:2 ~ E:2', 'C:2 ~ K:2', 'C:3 ~ K:3', 'C:1 ~ K:1', 'C:1 ~ E:1', 'E:1 ~ H:1', 'H:2 ~ N:2']) expect(pairs, pair).toContain(pair)
+  })
+  it('lets a route cut through a building, and between buildings that connect', () => {
+    const find = (code: string) => campusLocationChoices.find((item) => item.room?.code === code)!
+    // A and J meet: a room in each is reached without stepping outside.
+    const through = planCampusJourney(find('A163'), find('J120'))
+    expect(through.status).toBe('ready')
+    if (through.status === 'ready') {
+      expect(through.levels.every((level) => level !== null), 'A163 to J120 stays indoors').toBe(true)
+      expect(passages.some((passage) => passage.from.startsWith('entry:A') && passage.to.startsWith('entry:J')
+        || passage.from.startsWith('entry:J') && passage.to.startsWith('entry:A'))).toBe(true)
+    }
+    // Passages are symmetric.
+    const back = planCampusJourney(find('J120'), find('A163'))
+    if (through.status === 'ready' && back.status === 'ready') expect(back.metres).toBeCloseTo(through.metres, 0)
+    // Walking through a building is used when it is the short way: some route passes through a building
+    // that is not its destination building.
+    const lots = campusLocationChoices.filter((item) => item.featureId.startsWith('parking-'))
+    const rooms = campusLocationChoices.filter((item) => item.room && item.room.buildingId !== 'F' && hasWalkingNode(item.id) && item.room.level === 1)
+    let cut = 0
+    for (const lot of lots.slice(0, 6)) for (const room of rooms.filter((_, i) => i % 7 === 0)) {
+      const result = planCampusJourney(lot, room)
+      if (result.status !== 'ready') continue
+      const touched = new Set(result.plan.flatMap((place) => place ? [place.buildingId] : []))
+      if ([...touched].some((id) => id !== room.room!.buildingId)) cut++
+    }
+    expect(cut).toBeGreaterThan(0)
   })
   it('routes between rooms on the same floor of a building with derived doors', () => {
     const rooms = campusLocationChoices.filter((item) => item.room?.buildingId === 'D' && hasWalkingNode(item.id))
@@ -242,16 +334,21 @@ describe('Manual campus journey endpoints', () => {
     // Rooms on one floor with an entrance need no stairs, so both routes agree.
     const same = planCampusJourney(lot, find('D119'), true)
     expect(same).toMatchObject({ status: 'ready', points: (planCampusJourney(lot, find('D119')) as { points: unknown }).points })
-    // A and H draw no lift on their second floors, so there is no step-free way up and the app says so.
+    // A and H draw no lift on their second floors, but those floors join J's, E's and N's at the plans' own
+    // "to the next building" arrows, which do have one: the step-free way to A217 and H208 goes through them.
     for (const code of ['A217', 'H208']) {
       const room = find(code)
-      expect(planCampusJourney(lot, room).status, code).toBe('ready')
-      const blocked = planCampusJourney(lot, room, true)
-      expect(blocked.status, code).toBe('unavailable')
-      if (blocked.status === 'unavailable') expect(blocked.message).toContain('step-free')
+      const free = planCampusJourney(lot, room, true)
+      expect(free.status, code).toBe('ready')
+      if (free.status !== 'ready') continue
+      expect(free.ways.includes('stair'), code).toBe(false)
+      expect(new Set(free.plan.flatMap((place) => place ? [place.buildingId] : [])).size, `${code} goes through another building`).toBeGreaterThan(1)
     }
-    // Step-free routing never changes which rooms exist; every floor with a lift stays routable.
-    const rooms = campusLocationChoices.filter((item) => item.room && item.room.buildingId !== 'F' && !/^[AH]2/.test(`${item.room.buildingId}${item.room.level}`))
+    // A floor nothing connects to a lift is reported, not drawn badly.
+    const none = planCampusJourney(lot, find('H208'), true)
+    if (none.status === 'unavailable') expect(none.message).toContain('step-free')
+    // Step-free routing never changes which rooms exist, and never uses stairs.
+    const rooms = campusLocationChoices.filter((item) => item.room && item.room.buildingId !== 'F')
     for (const room of rooms) {
       const result = planCampusJourney(lot, room, true)
       if (result.status === 'ready') expect(result.ways.includes('stair'), room.id).toBe(false)

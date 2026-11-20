@@ -415,6 +415,8 @@
 .compact-journey > button { min-height: 36px; font-size: 11px; text-decoration: underline; }
 .compact-journey .journey-primary { min-height: 36px; margin: 0; padding: 4px 8px; font-size: 11px; }
 .compact-map-tools { display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 32px); }
+/* The camera and floor pickers belong to the old 3D interior, which only review mode still draws. */
+.campus-app:not(.reviewing) .compact-map-tools { display: none; }
 .compact-map-tools > select { width: auto; max-width: 145px; margin: 0; min-height: 44px; box-shadow: 0 2px 5px #0001; }
 .compact-map-tools .guidance-actions { margin: 0; padding: 0 6px; background: #fff; border: 1px solid #cbd7cc; border-radius: 8px; box-shadow: 0 2px 5px #0001; }
 .compact-map-tools > button { background: #fff; border: 1px solid #cbd7cc; border-radius: 7px; padding: 4px 8px; text-decoration: none; }

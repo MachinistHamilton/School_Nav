@@ -40,8 +40,12 @@ only when both have a found door on the same floor with an entrance.
 
 `scripts/fitCampusRegistrations.mjs` fits each building's Level 1 plan to its OSM
 footprint by maximising raster overlap and writes `campusRegistrations.json` (IoU: A .91,
-C .80, D .87, E .94, F .94, H .86, J .89, K .69, M .95, N .92; F agrees with its hand
-registration within 4 m). `interiors/geographicRegistration.ts` applies it. The map and
+C .80, D .87, E .94, F .94, H .86, J .89, K .71, M .95, N .92; F agrees with its hand
+registration within 4 m). Ties are broken by how close the plan's outer doors lie to the
+footprint edge, and a poorly fitting rectilinear plan is also tried on the campus street grid
+(K's OSM footprint is irregular; its fit was wrong until this). Run order: `buildCampusIndoor`,
+`fitCampusRegistrations`, `alignCampusFloors`. Placement was checked against aerial imagery
+(dev only). `interiors/geographicRegistration.ts` applies it. The map and
 tile rewriting cover every registered building, so one geographic scene is always used.
 
 Floors are aligned to each other by `scripts/alignCampusFloors.mjs` (run after the indoor
@@ -66,10 +70,15 @@ areas along interior wall lines, and then derives:
   shell, simplified so raster stair-stepping on diagonals disappears.
 - **Corridor paths**: shortest paths between doors, entrances, stairs and lifts; a corridor
   the plan draws in separate pieces is joined to the nearest piece that leads to an entrance.
+- **Halls drawn as outline only**: when a floor has many guessed or shared doors, the hall is
+  derived from the outline (gaps between room blocks and outlines that are narrower than about
+  30 m, touching a found hall), so doors open onto it and paths follow it.
 
 `campusWalkingGraph.ts` adds each floor to the walking graph (room, doorway, corridor,
-entrance, stair, lift), joins entrances to the nearest OSM walkway node (<= 90 m) with a
-400 m entering/leaving penalty so a route never cuts through a building, and links each
+entrance, stair, lift), joins each entrance to the nearest point of up to three OSM walkways
+(<= 90 m) with a 12 m door cost, and links entrances of different buildings within 30 m on
+the same level, so a route may cut through a building and between connected buildings (the
+route note says to check it is open). It links each
 stair or lift to the one directly above or below it (mutual nearest within 12 m; a flight
 costs 14 m, a lift 22 m). A room whose floor cannot be reached from outside is dropped
 from the graph, so the app says so instead of drawing a broken route. Each route point
@@ -98,7 +107,10 @@ a dot or its list entry to mark it checked, move it, or hide/reset it; use + Ent
 to add one, and pick a room from "Rooms with no route" to place its door. Corrections are saved
 in this browser, take effect on routes after a reload, and are shared by exporting the JSON
 (Copy/Download) over `src/campus/interiors/campusOverrides.json`. Students see "The room door was
-checked on site" when a destination door is verified. See DECISIONS.md.
+checked on site" when a destination door is verified. The same panel has **Sidewalks and paths**
+(draw a sidewalk or steps the map is missing, hide a mapped path that is wrong; saved over
+`src/campus/campusPaths.json`) and, on a floor, **Draw hallway** (saved in `campusOverrides.json`).
+Drawn paths join mapped ones at their ends. See DECISIONS.md.
 
 The route panel has a **Step-free route** option that avoids outdoor steps and staircases
 and climbs by lift (see DECISIONS.md). The route panel also lists step-by-step directions as relative turns (never compass

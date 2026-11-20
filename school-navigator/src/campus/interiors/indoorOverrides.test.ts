@@ -27,10 +27,13 @@ describe('Indoor overrides', () => {
   })
 
   it('gives a room with no generated door one from the directory', () => {
-    expect(baseIndoor.K['2'].rooms.some((item) => item.code === 'K201')).toBe(false)
-    const at = baseIndoor.K['2'].nodes[0]
-    const door = mergeIndoor(setItemPosition({}, 'K', 2, 'door:K201', at)).K['2'].rooms.find((item) => item.code === 'K201')!
-    expect(door).toMatchObject({ code: 'K201', d: at, ok: 1, n: -1, ov: 1 })
+    const floor = baseIndoor.K['2']
+    const room = floor.rooms.find((item) => item.code === 'K218')!
+    const base = { ...baseIndoor, K: { ...baseIndoor.K, '2': { ...floor, rooms: floor.rooms.filter((item) => item.code !== 'K218') } } }
+    const at = floor.nodes[0]
+    const directory = [{ code: 'K218', buildingId: 'K', level: 2, point: room.c }]
+    const door = applyOverrides(base, setItemPosition({}, 'K', 2, 'door:K218', at), directory).K['2'].rooms.find((item) => item.code === 'K218')!
+    expect(door).toMatchObject({ code: 'K218', d: at, ok: 1, n: -1, ov: 1 })
     expect(door.c).toBeDefined()
   })
 
@@ -93,18 +96,19 @@ describe('Indoor overrides', () => {
 describe('A saved draft changes routing', () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.resetModules() })
 
-  it('makes a room that had no way in routable, and says its door was checked', async () => {
-    const at = baseIndoor.K['2'].nodes[0]
-    const draft = setItemVerified(setItemPosition({}, 'K', 2, 'door:K201', at), 'K', 2, 'door:K201', true)
+  it('moves a door from a saved draft, and says it was checked on site', async () => {
+    const room0 = baseIndoor.K['2'].rooms.find((item) => item.code === 'K218')!
+    const at: [number, number] = [room0.d[0] + 6, room0.d[1]]
+    const draft = setItemVerified(setItemPosition({}, 'K', 2, 'door:K218', at), 'K', 2, 'door:K218', true)
     const read = async () => {
       vi.resetModules()
       const locations = await import('../campusLocations')
       const lot = locations.campusLocationChoices.find((item) => item.featureId === 'parking-D')!
-      const room = locations.campusLocationChoices.find((item) => item.room?.code === 'K201')!
+      const room = locations.campusLocationChoices.find((item) => item.room?.code === 'K218')!
       return { room, journey: locations.planCampusJourney(lot, room), graph: await import('../campusWalkingGraph') }
     }
     const without = await read()
-    expect(without.graph.hasWalkingNode(without.room.id)).toBe(false)
+    expect(without.journey.status === 'ready' && without.journey.note).not.toContain('checked on site')
     vi.stubGlobal('localStorage', { getItem: (key: string) => key === draftKey ? JSON.stringify(draft) : null, setItem: () => undefined })
     const withDraft = await read()
     expect(withDraft.graph.hasWalkingNode(withDraft.room.id)).toBe(true)

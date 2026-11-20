@@ -13,6 +13,13 @@ import { contains, distance, project, sides } from '../../builder/geometry'
 import indoorPlans from './campusIndoor.json'
 
 describe('In-place campus buildings', () => {
+  it('gives each room in a block its own door beside it, not one door for the whole block', () => {
+    const rooms = (indoorPlans as unknown as Record<string, Record<string, { rooms: { code: string; c: [number, number]; d: [number, number]; w: number }[] }>>).K['2'].rooms
+    const block = rooms.filter((room) => ['K218', 'K220', 'K222', 'K226', 'K240', 'K238', 'K236', 'K232'].includes(room.code))
+    expect(new Set(block.map((room) => room.d.join())).size).toBeGreaterThanOrEqual(6)
+    for (const room of block) expect(Math.hypot(room.d[0] - room.c[0], room.d[1] - room.c[1])).toBeLessThan(90)
+  })
+
   it('registers F to the geographic facade without stretching or reflecting its plan', () => {
     const source = floorRegistration('F', 1).source
     source.forEach((point, index) => {

@@ -28,6 +28,8 @@
 .review-selected { display: grid; gap: 6px; padding: 10px; border: 1px solid #b9d6c5; border-radius: 10px; background: #f7fbf8; }
 .review-selected small { color: #5f776c; }
 .review-check { display: flex; align-items: center; gap: 8px; font-weight: 650; min-height: 32px; }
+.review-path { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.review-path small { color: #5f776c; }
 .review-check input { width: 20px; height: 20px; accent-color: #168251; }
 .review-list > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .review-list > summary small { font-weight: 500; color: #5f776c; }

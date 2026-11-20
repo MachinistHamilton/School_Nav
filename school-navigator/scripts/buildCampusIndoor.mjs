@@ -232,6 +232,77 @@ function pockets(grid, ring) {
   return found
 }
 
+// Some plans draw a hall only as an outline, with no white fill, so no corridor is found. Floor that sits
+// between rooms and outlines, and is not a room, is a hall, provided it joins circulation that was found.
+const closingReach = 16
+// Grows the set cells by `reach` cells in every direction (a square window, done as two running sums).
+function dilate(mask, width, height, reach) {
+  const across = new Uint8Array(mask.length)
+  for (let row = 0; row < height; row++) {
+    const sums = new Int32Array(width + 1)
+    for (let col = 0; col < width; col++) sums[col + 1] = sums[col] + (mask[row * width + col] ? 1 : 0)
+    for (let col = 0; col < width; col++) across[row * width + col] = sums[Math.min(width, col + reach + 1)] - sums[Math.max(0, col - reach)] > 0 ? 1 : 0
+  }
+  const out = new Uint8Array(mask.length)
+  for (let col = 0; col < width; col++) {
+    const sums = new Int32Array(height + 1)
+    for (let row = 0; row < height; row++) sums[row + 1] = sums[row] + across[row * width + col]
+    for (let row = 0; row < height; row++) out[row * width + col] = sums[Math.min(height, row + reach + 1)] - sums[Math.max(0, row - reach)] > 0 ? 1 : 0
+  }
+  return out
+}
+const erode = (mask, width, height, reach) => dilate(mask.map((v) => v ? 0 : 1), width, height, reach).map((v) => v ? 0 : 1)
+
+function fillEnclosedHalls(grid, walls) {
+  const { width, height, cells } = grid
+  const barrier = new Uint8Array(width * height)
+  for (const path of walls) for (let i = 1; i < path.length; i++) {
+    const [ax, ay] = cellOf(grid, path[i - 1]), [bx, by] = cellOf(grid, path[i])
+    const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1) * 2
+    for (let s = 0; s <= steps; s++) {
+      const c = Math.round(ax + (bx - ax) * s / steps), r = Math.round(ay + (by - ay) * s / steps)
+      if (c >= 0 && r >= 0 && c < width && r < height) barrier[r * width + c] = 1
+    }
+  }
+  // Close the gaps between room blocks and outlines (a hall is narrower than this); what the closing fills,
+  // and nothing else occupies, is open floor. A flood from the page edge cannot be used: entrance gaps leak.
+  const occupied = new Uint8Array(width * height)
+  for (let at = 0; at < occupied.length; at++) occupied[at] = cells[at] || barrier[at] ? 1 : 0
+  const closed = erode(dilate(occupied, width, height, closingReach), width, height, closingReach)
+  const free = new Uint8Array(width * height)
+  for (let at = 0; at < free.length; at++) if (closed[at] && !cells[at] && !barrier[at]) free[at] = 1
+  const outside = new Uint8Array(width * height).map((_, at) => closed[at] ? 0 : 1)
+  // A single drawn line inside open space (a hatch, a threshold) does not split a hall.
+  for (let row = 1; row < height - 1; row++) for (let col = 1; col < width - 1; col++) {
+    const at = row * width + col
+    if (cells[at] || !barrier[at] || outside[at]) continue
+    if ((free[at - 1] && free[at + 1]) || (free[at - width] && free[at + width])) free[at] = 2
+  }
+  for (let at = 0; at < free.length; at++) if (free[at] === 2) free[at] = 1
+  const pieces = components({ width, height, cells: free }, 1)
+  const keep = new Set()
+  const reach = 3
+  for (let at = 0; at < free.length; at++) {
+    if (!free[at]) continue
+    const piece = pieces.id[at]
+    if (keep.has(piece) || pieces.sizes[piece] < 60) continue
+    const col = at % width, row = (at - col) / width
+    for (let dr = -reach; dr <= reach && !keep.has(piece); dr++) for (let dc = -reach; dc <= reach; dc++) {
+      if (valueAt(grid, col + dc, row + dr) === CIRCULATION) { keep.add(piece); break }
+    }
+  }
+  if (process.env.DEBUG) console.log(`  enclosed: free ${free.reduce((n, v) => n + v, 0)} cells, pieces ${pieces.sizes.filter((s) => s >= 60).length}, kept ${keep.size}, grid ${width}x${height}`)
+  for (let at = 0; at < free.length; at++) if (free[at] && keep.has(pieces.id[at])) cells[at] = CIRCULATION
+}
+
+// Doors that were guessed (no doorway drawn), or that several rooms share, show the corridors were not found.
+function guessedDoors(rooms) {
+  const used = new Map()
+  for (const room of rooms) if (room.w) used.set(room.d.join(), (used.get(room.d.join()) ?? 0) + 1)
+  return rooms.filter((room) => room.w && (room.est === 2 || (used.get(room.d.join()) ?? 0) > 2
+    || (room.est > 0 && Math.hypot(room.d[0] - room.c[0], room.d[1] - room.c[1]) > 120))).length
+}
+
 async function arrowheads(id) {
   const pdf = await getDocument({ data: new Uint8Array(await readFile(`${root}public/campus-plans/${id}.pdf`)), useSystemFonts: false }).promise
   const page = await pdf.getPage(1)
@@ -251,21 +322,28 @@ async function arrowheads(id) {
       for (const ring of pathRings(args[1][0], matrix, 3, true)) {
         const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1])
         const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys)
-        if (w < 6 || h < 6 || w > 24 || h > 24) continue
+        if (w < 4 || h < 4 || w > 24 || h > 24) continue
         const clean = cleanRing(ring)
         if (clean.length !== 3) continue
-        // The point of the arrow is the corner between its two equal sides.
+        // The point of the arrow is the corner between its two equal sides. A near-equilateral head is ambiguous
+        // that way; its tip is then the corner whose direction lies on a multiple of 45 degrees, as drawn arrows do.
         const side = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
-        const apexIndex = [0, 1, 2].sort((p, q) =>
-          Math.abs(side(clean[p], clean[(p + 1) % 3]) - side(clean[p], clean[(p + 2) % 3]))
-          - Math.abs(side(clean[q], clean[(q + 1) % 3]) - side(clean[q], clean[(q + 2) % 3])))[0]
+        const evenness = (p) => Math.abs(side(clean[p], clean[(p + 1) % 3]) - side(clean[p], clean[(p + 2) % 3]))
+        const lean = (p) => {
+          const mid = [(clean[(p + 1) % 3][0] + clean[(p + 2) % 3][0]) / 2, (clean[(p + 1) % 3][1] + clean[(p + 2) % 3][1]) / 2]
+          const turns = Math.atan2(clean[p][1] - mid[1], clean[p][0] - mid[0]) / (Math.PI / 4)
+          return Math.abs(turns - Math.round(turns))
+        }
+        const sides = [side(clean[0], clean[1]), side(clean[1], clean[2]), side(clean[2], clean[0])]
+        const equilateral = Math.max(...sides) / Math.min(...sides) < 1.12
+        const apexIndex = [0, 1, 2].sort((p, q) => equilateral ? lean(p) - lean(q) : evenness(p) - evenness(q))[0]
         const apex = clean[apexIndex], b = clean[(apexIndex + 1) % 3], c = clean[(apexIndex + 2) % 3]
         const base = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]
         const length = Math.hypot(apex[0] - base[0], apex[1] - base[1])
         // Arrowheads are isosceles triangles roughly as tall as they are wide.
         const baseLength = side(b, c)
         if (length / baseLength < .25 || length / baseLength > 1.8 || Math.abs(side(apex, b) - side(apex, c)) > .4 * baseLength) continue
-        arrows.push({ apex, direction: [(apex[0] - base[0]) / length, (apex[1] - base[1]) / length] })
+        arrows.push({ apex, direction: [(apex[0] - base[0]) / length, (apex[1] - base[1]) / length], small: w < 6 || h < 6 })
       }
     }
   }
@@ -279,7 +357,7 @@ for (const id of buildings) {
   const arrows = await arrowheads(id)
   const vertical = await detectVertical(id, plan.floors)
   output[id] = {}
-  for (const floor of plan.floors) {
+  const processFloor = (floor, enclosed) => {
     const level = floor.level
     if (process.env.DEBUG) console.log(id, level)
     const shapes = floor.shapes.map((shape) => ({ white: shape.color === '#ffffff',
@@ -291,6 +369,7 @@ for (const id of buildings) {
     const circulation = components(grid, CIRCULATION)
     for (let at = 0; at < grid.cells.length; at++) if (circulation.id[at] >= 0 && circulation.sizes[circulation.id[at]] < 60) grid.cells[at] = 0
     paintPartitions(grid, floor.walls)
+    if (enclosed) fillEnclosedHalls(grid, floor.walls)
     const rooms = directory.filter((row) => row.buildingId === id && row.level === level)
     const roomParts = components(grid, ROOM)
     const [cropX, cropY, cropW, cropH] = floor.crop
@@ -302,16 +381,29 @@ for (const id of buildings) {
       if (!nodeOf.has(key)) { nodeOf.set(key, nodes.length); nodes.push({ col: cell.col, row: cell.row }) }
       return nodeOf.get(key)
     }
-    // Entrances: the arrow's point, then the nearest circulation on the line it points along.
+    // Entrances: the arrow's point, then the nearest circulation on the line it points along. An arrow with
+    // no hall in front of it is the plan's pointer to a neighbouring building ("K | University Centre"): the
+    // hall is behind it, inside, and the arrow marks a link to that building, not a door to the street.
     const entrances = []
-    for (const { apex, direction } of here) {
-      let attach = null
+    for (const { apex, direction, small } of here) {
+      let attach = null, link = false
       for (let reach = 0; reach <= 70 && !attach; reach += CELL) {
         const [c, r] = cellOf(grid, [apex[0] + direction[0] * reach, apex[1] + direction[1] * reach])
         if (open(grid, c, r)) attach = { col: c, row: r }
       }
+      if (!attach) {
+        for (let reach = CELL; reach <= 70 && !attach; reach += CELL) {
+          const [c, r] = cellOf(grid, [apex[0] - direction[0] * reach, apex[1] - direction[1] * reach])
+          if (open(grid, c, r)) { attach = { col: c, row: r }; link = true }
+        }
+      }
       attach ??= nearestOpen(grid, apex, 24)
-      if (attach) entrances.push({ p: apex.map(round), node: addNode(attach) })
+      if (process.env.DEBUG) console.log(`  ${id}${level} arrow at ${apex.map(round)} dir ${direction.map(round)} ${attach ? (link ? 'link' : 'attached') : 'NO circulation'}`)
+      if (process.env.ARROWS) (globalThis.arrowDump ??= []).push({ b: id, level, p: apex.map(round), d: direction.map(round), attached: !!attach, link })
+      // The small pointers upper floors use for "to the next building" are always links; a small triangle is
+      // too small to be a street-door symbol.
+      if (small && attach) link = true
+      if (attach) entrances.push({ p: apex.map(round), node: addNode(attach), ...(link ? { link: 1 } : {}) })
     }
 
     // Doorways.
@@ -351,20 +443,35 @@ for (const id of buildings) {
       let door, width, estimated = 0, attach = null
       if (pocketsHere.length) { door = pocketsHere[0].at; width = pocketsHere[0].width }
       else {
-        // No pocket: the middle of the longest stretch of the outline that borders circulation.
-        let best = null, run = null
+        // No pocket: a stretch of the outline that borders circulation, near this room's label. Rooms the
+        // plan merged into one shape each get the stretch beside them, not one door for the whole block.
+        const runs = []
+        let run = null
         for (let i = 0; i < ring.length; i++) {
           const a = ring[i], b = ring[(i + 1) % ring.length], length = Math.hypot(b[0] - a[0], b[1] - a[1])
           const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
           const outward = [-(b[1] - a[1]) / length, (b[0] - a[0]) / length]
           const touches = [1, -1].some((side) => open(grid, ...cellOf(grid, [mid[0] + outward[0] * side * CELL, mid[1] + outward[1] * side * CELL])))
           if (touches) run = run ? { start: run.start, end: i, length: run.length + length } : { start: i, end: i, length }
-          else { if (run && (!best || run.length > best.length)) best = run; run = null }
+          else { if (run) runs.push(run); run = null }
         }
-        if (run && (!best || run.length > best.length)) best = run
-        if (best && best.length >= 6) {
-          const a = ring[best.start], b = ring[(best.end + 1) % ring.length]
-          door = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        if (run) runs.push(run)
+        const nearestOnRun = (candidate) => {
+          let best = null
+          for (let i = candidate.start; i <= candidate.end; i++) {
+            const a = ring[i % ring.length], b = ring[(i + 1) % ring.length], length = Math.hypot(b[0] - a[0], b[1] - a[1])
+            for (let s = 0; s <= Math.ceil(length / 2); s++) {
+              const t = s / Math.max(1, Math.ceil(length / 2)), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
+              const gap = Math.hypot(p[0] - row.point[0], p[1] - row.point[1])
+              if (!best || gap < best.gap) best = { p, gap }
+            }
+          }
+          return best
+        }
+        const choices = runs.filter((candidate) => candidate.length >= 6).map((candidate) => ({ candidate, ...nearestOnRun(candidate) }))
+          .sort((p, q) => p.gap - q.gap)
+        if (choices.length) {
+          door = choices[0].p
           width = 9
           estimated = 1
         }
@@ -379,7 +486,8 @@ for (const id of buildings) {
           for (let s = 0; s <= Math.ceil(length / 3); s++) {
             const t = s / Math.max(1, Math.ceil(length / 3)), p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
             const found = nearestOpen(grid, p, 140)
-            if (found && (!best || found.d < best.found.d)) best = { p, found }
+            const lean = found && Math.hypot(p[0] - row.point[0], p[1] - row.point[1]) * .25
+            if (found && (!best || found.d + lean < best.found.d + best.lean)) best = { p, found, lean }
           }
         }
         if (!best) { out.push({ code: row.code, c: row.point.map(round), why: 'no circulation within reach' }); continue }
@@ -484,8 +592,8 @@ for (const id of buildings) {
     while (queue.length) for (const next of neighbours[queue.pop()]) if (!reach.has(next)) { reach.add(next); queue.push(next) }
     const placed = out.filter((room) => room.node !== undefined)
 
-    output[id][level] = {
-      entrances: entrances.map(({ p, node }) => ({ p, n: node })),
+    const entry = {
+      entrances: entrances.map(({ p, node, link }) => ({ p, n: node, ...(link ? { k: 1 } : {}) })),
       nodes: nodes.map((node) => centreOf(grid, node.col, node.row).map(round)),
       rooms: placed.map(({ code, c, d, w, est, node }) => ({ code, c, d, w, est, n: node, ok: reach.has(node) ? 1 : 0 })),
       edges,
@@ -494,11 +602,25 @@ for (const id of buildings) {
       unit: vertical[level]?.unit === undefined ? null : round(vertical[level].unit * 100) / 100,
       shapes: { rooms: spaces, halls, shell },
     }
-    report.push({ building: id, level, rooms: rooms.length, withDoor: placed.length, notched: placed.filter((r) => !r.est).length,
+    const summary = { building: id, level, rooms: rooms.length, withDoor: placed.length, notched: placed.filter((r) => !r.est).length,
       routable: placed.filter((r) => reach.has(r.node)).length, entrances: entrances.length, stairs: stairs.length, lifts: lifts.length,
-      unplaced: out.filter((r) => r.node === undefined).map((r) => `${r.code} (${r.why})`) })
+      enclosedHalls: !!enclosed, unplaced: out.filter((r) => r.node === undefined).map((r) => `${r.code} (${r.why})`) }
+    return { entry, row: summary, guessed: guessedDoors(entry.rooms) }
+  }
+  for (const floor of plan.floors) {
+    let built = processFloor(floor, false)
+    // A plan that only outlines its halls leaves rooms with no corridor to open onto; try deriving the
+    // halls from the outline and keep that reading only if it gives rooms better doors.
+    if (built.guessed > 0) {
+      const retry = processFloor(floor, true)
+      if (process.env.DEBUG) console.log(`${id}${floor.level}: guessed ${built.guessed} -> ${retry.guessed}, routable ${built.row.routable} -> ${retry.row.routable}`)
+      if (retry.guessed < built.guessed && retry.row.routable >= built.row.routable) built = retry
+    }
+    output[id][floor.level] = built.entry
+    report.push(built.row)
   }
 }
 if (!process.env.ONLY) await writeFile(`${root}src/campus/interiors/campusIndoor.json`, JSON.stringify(output))
+if (process.env.ARROWS) await writeFile(process.env.ARROWS, JSON.stringify([...new Map((globalThis.arrowDump ?? []).map((a) => [`${a.b}${a.level}${a.p}`, a])).values()]))
 console.table(report.map(({ unplaced: _unplaced, ...row }) => row))
 await writeFile(fileURLToPath(new URL('../indoor-report.json', import.meta.url)), JSON.stringify(report, null, 1))

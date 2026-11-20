@@ -1,0 +1,86 @@
+/* Floor-plan view: a soft, flat, illustrated plan with the route drawn on it. It sits beside the map
+   (below it on phones) whenever a room is involved, and can be expanded or hidden. */
+.floor-plan { position: absolute; z-index: 8; overflow: hidden; touch-action: none;
+  background: radial-gradient(120% 90% at 30% 10%, #f8f3e8 0, #eee7d6 60%, #e6dec9 100%); font-family: ui-rounded, 'SF Pro Rounded', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; }
+.floor-plan.full { inset: 0; }
+.floor-plan.split { top: 0; right: 0; bottom: 0; width: var(--plan-w, 55%); box-shadow: -10px 0 34px #1b4a3a26; animation: plan-slide .35s cubic-bezier(.3, .8, .3, 1) both; }
+.floor-plan-svg { width: 100%; height: 100%; display: block; cursor: grab; user-select: none; }
+.floor-plan-svg:active { cursor: grabbing; }
+.plan-label { fill: #3b5a4c; font-weight: 650; text-anchor: middle; dominant-baseline: central; pointer-events: none; letter-spacing: -.02em; paint-order: stroke; stroke: #ffffffaa; stroke-width: .12em; }
+.plan-label.chosen { fill: #5b3b00; }
+.plan-room { transition: fill .2s; }
+.plan-route-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: plan-draw 1.1s cubic-bezier(.3, .6, .3, 1) both; }
+.plan-pin { animation: plan-drop .6s .9s cubic-bezier(.3, 1.5, .5, 1) both; }
+.plan-start circle:first-child { animation: plan-pulse 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.plan-move { pointer-events: none; }
+@keyframes plan-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes plan-drop { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@keyframes plan-pulse { from { transform: scale(.7); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
+@keyframes plan-slide { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes plan-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .plan-route-line, .plan-pin, .plan-start circle:first-child, .floor-plan.split { animation: none; } }
+
+.plan-title { position: absolute; left: 14px; top: 14px; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+  background: #ffffffdd; backdrop-filter: blur(6px); box-shadow: 0 4px 18px #1b4a3a22; color: #1b4a3a; font-size: 14px; max-width: calc(100% - 150px); }
+.plan-title span { color: #5f776c; font-weight: 650; font-size: 13px; }
+.plan-title > span:not(.plan-buildings) { white-space: nowrap; }
+.plan-buildings { display: inline-flex; gap: 4px; }
+.plan-buildings button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: #e7f3ec; color: #245d49; font: inherit; font-weight: 750; font-size: 12px; cursor: pointer; }
+.plan-buildings button[aria-pressed='true'] { background: #168251; color: #fff; }
+.plan-window { position: absolute; right: 14px; top: 14px; display: flex; gap: 6px; }
+.plan-zoom { position: absolute; left: 14px; bottom: 14px; display: grid; gap: 6px; }
+.plan-zoom button, .plan-floors button, .plan-window button, .plan-reopen { border: 0; background: #ffffffe8; color: #1b4a3a; font: inherit; font-weight: 700; box-shadow: 0 3px 12px #1b4a3a26; cursor: pointer; }
+.plan-zoom button { width: 44px; height: 44px; border-radius: 14px; font-size: 18px; }
+.plan-zoom button:last-child { font-size: 12px; }
+.plan-window button { padding: 10px 14px; min-height: 44px; border-radius: 999px; font-size: 13px; }
+.plan-floors { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; }
+.plan-floors button { position: relative; width: 48px; height: 48px; border-radius: 16px; font-size: 14px; transition: transform .15s, background .15s; }
+.plan-floors button[aria-pressed='true'] { background: #168251; color: #fff; transform: scale(1.06); }
+.plan-floors button.on-route::after { content: ''; position: absolute; right: 6px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: #f0a92c; border: 2px solid #fff; }
+.plan-zoom button:hover, .plan-floors button:hover, .plan-window button:hover, .plan-reopen:hover { background: #fff; }
+.plan-floors button[aria-pressed='true']:hover { background: #126b3f; }
+
+/* Shown when the plan is hidden: one obvious way back. */
+.plan-reopen { position: absolute; z-index: 9; right: 14px; bottom: 22px; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 10px 18px; border-radius: 999px; font-size: 14px; background: #168251; color: #fff; }
+.plan-reopen:hover { background: #126b3f; }
+
+
+/* With the plan open the map canvas itself shrinks to the space left, so the route is framed in what is
+   really visible (padding tricks left it behind the plan). Wide screens put the plan beside the map; below
+   1100 px it sits under the map, as on a phone. */
+.campus-app.plan-open { --plan-w: 55%; --plan-h: 0px; }
+.plan-open .campus-map-canvas { right: var(--plan-w); bottom: var(--plan-h); }
+@media (max-width: 1100px) {
+  .campus-app.plan-open { --plan-w: 0px; --plan-h: 46%; }
+  .floor-plan.split { top: auto; left: 0; width: auto; height: var(--plan-h); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 34px #1b4a3a26; animation-name: plan-rise; }
+  .plan-title { top: 10px; padding: 6px 12px; font-size: 13px; }
+  .plan-window { top: 10px; }
+  .plan-floors { top: 62px; transform: none; }
+  .plan-reopen { bottom: 16px; }
+  /* Zoom buttons run along the bottom so they do not cover the plan's rooms. */
+  .plan-zoom { grid-auto-flow: column; bottom: 10px; left: 10px; }
+  .plan-zoom button { width: 40px; height: 40px; border-radius: 12px; }
+}
+@media (max-width: 680px) {
+  /* The route panel floats over the top of the map on a phone, so the plan starts below it and the panel sheds its extras. */
+  .campus-app.plan-open { --plan-h: clamp(190px, 40%, 360px); }
+  .floor-plan.full { top: var(--top-stack, 0); }
+  .campus-app.plan-open .route-note, .campus-app.plan-open .route-more, .campus-app.plan-open .route-availability-note, .campus-app.plan-open .quick-picks, .campus-app.plan-open .step-free-toggle small,
+  .campus-app.plan-open .directory-toggle { display: none; }
+  .campus-app.plan-open .step-free-toggle { min-height: 34px; padding-block: 2px; }
+  .campus-app.plan-open .route-headline { margin-block: 4px; }
+  .plan-title { max-width: calc(100% - 140px); }
+  .plan-window button { min-height: 40px; padding: 8px 12px; }
+  .plan-floors button { width: 42px; height: 42px; border-radius: 14px; }
+  .plan-floors { gap: 6px; }
+}
+@media (max-width: 680px) and (max-height: 720px) {
+  /* A short phone keeps the map and plan, and the step list moves behind Hide. */
+  .campus-app.plan-open { --plan-h: clamp(170px, 36%, 300px); }
+  .campus-app.plan-open .route-steps { display: none; }
+}
+@media (max-height: 520px) and (min-width: 681px) {
+  .campus-app.plan-open { --plan-w: 50%; --plan-h: 0px; }
+  .floor-plan.split { top: 0; right: 0; bottom: 0; left: auto; width: var(--plan-w); height: auto; border-radius: 0; box-shadow: -10px 0 34px #1b4a3a26; animation-name: plan-slide; }
+}
+

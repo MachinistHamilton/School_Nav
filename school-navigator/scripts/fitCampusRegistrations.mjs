@@ -65,7 +65,7 @@ function evaluate(mask, footprintPoints, footprintArea, t) {
   return intersection / (plateArea + footprintArea - intersection)
 }
 
-function fit(plateRings, footprintRings) {
+function fit(plateRings, footprintRings, doors = [], rectilinear = false) {
   const mask = plateMask(plateRings, 2)
   const outlines = footprintRings.map((ring) => ring.map(mercator))
   const footprintArea = outlines.reduce((sum, ring) => sum + area(ring), 0)
@@ -92,6 +92,7 @@ function fit(plateRings, footprintRings) {
     return { theta, scale, tx: fpCentre[0] - (cos * cx - sin * cy), ty: fpCentre[1] - (sin * cx + cos * cy) }
   }
   let best = null
+  const refined = []
   const candidates = []
   for (let degrees = 0; degrees < 360; degrees += 2) for (const factor of [.8, .9, 1, 1.1, 1.25]) {
     const t = place(degrees * Math.PI / 180, baseScale * factor)
@@ -114,19 +115,78 @@ function fit(plateRings, footprintRings) {
       }
     }
     if (!best || iou > best.iou) best = { t, iou }
+    refined.push({ t, iou })
   }
+  // Several placements can overlap the footprint almost equally (a symmetric plate, or a footprint that omits
+  // a wing). Doors that the plan draws on its outer wall must sit on the footprint's edge; break ties with that.
+  const edgeGap = (list, point) => {
+    let near = Infinity
+    for (const ring of outlines) for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], length = dx * dx + dy * dy
+      const u = length ? Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length)) : 0
+      near = Math.min(near, Math.hypot(a[0] + dx * u - point[0], a[1] + dy * u - point[1]))
+    }
+    return near
+  }
+  const rank = (candidate) => {
+    if (!doors.length) return candidate.iou
+    const cos = Math.cos(candidate.t.theta) * candidate.t.scale, sin = Math.sin(candidate.t.theta) * candidate.t.scale
+    const cost = doors.reduce((sum, [x, y]) => sum + Math.min(edgeGap(outlines, [cos * x - sin * y + candidate.t.tx, sin * x + cos * y + candidate.t.ty]) * .714, 12), 0) / doors.length
+    return candidate.iou - .012 * cost
+  }
+  // When no placement overlaps the footprint well, the footprint may be wrong or incomplete (OpenStreetMap's K
+  // is). A rectilinear plan then belongs on the campus street grid, so try the grid headings as well.
+  const grid = [0, 1, 2, 3].map((k) => (8 + 90 * k) * Math.PI / 180)
+  const refine = (start) => {
+    let t = { ...start }, iou = evaluate(mask, points, footprintArea, t)
+    for (let step = 4, rotation = .03; step > .15; step *= .6, rotation *= .6) {
+      let improved = true
+      while (improved) {
+        improved = false
+        for (const move of [[step, 0, 0, 0], [-step, 0, 0, 0], [0, step, 0, 0], [0, -step, 0, 0], [0, 0, rotation, 0], [0, 0, -rotation, 0],
+          [0, 0, 0, 1 + step / 120], [0, 0, 0, 1 - step / 120]]) {
+          const next = { tx: t.tx + move[0], ty: t.ty + move[1], theta: t.theta + move[2], scale: move[3] ? t.scale * move[3] : t.scale }
+          const value = evaluate(mask, points, footprintArea, next)
+          if (value > iou + 1e-6) { t = next; iou = value; improved = true }
+        }
+      }
+    }
+    return { t, iou }
+  }
+  if (rectilinear && refined.every((c) => c.iou < .75)) {
+    for (const theta of grid) for (const factor of [.85, 1, 1.15]) {
+      const found = refine(place(theta, baseScale * factor))
+      // Keep the heading close to the grid: this search exists to test that heading, not to wander off it.
+      const off = Math.abs((((found.t.theta - theta) * 180 / Math.PI) + 540) % 360 - 180)
+      if (off < 6) refined.push({ ...found, grid: true })
+    }
+  }
+  refined.sort((p, q) => rank(q) - rank(p))
+  if (process.env.DEBUG) console.log(refined.slice(0, 5).map((c) => `    iou ${c.iou.toFixed(3)} rank ${rank(c).toFixed(3)} rot ${((c.t.theta * 180 / Math.PI) % 360 + 360) % 360 | 0}`).join('\n'))
+  if (refined.length) best = refined[0]
   const second = candidates.find(({ t }) => Math.abs(((t.theta - best.t.theta + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < Math.PI - .35)
   return { ...best, runnerUp: second ? evaluate(mask, points, footprintArea, second.t) : 0, plateArea: mask.area, footprintArea }
 }
 
 const result = {}
+// Entrances come from scripts/buildCampusIndoor.mjs, which works in plan space and does not need this fit: run it first.
+const indoorData = JSON.parse(await readFile(`${root}src/campus/interiors/campusIndoor.json`, 'utf8'))
 for (const id of ['A', 'C', 'D', 'E', 'F', 'H', 'J', 'K', 'M', 'N']) {
   const plan = JSON.parse(await readFile(`${root}public/campus-plans/${id}.json`, 'utf8'))
   const floor = plan.floors.find((item) => item.level === 1)
   // Icons are tiny; rooms and circulation make up the plate.
   const rings = floor.shapes.flatMap((shape) => shape.rings).filter((ring) => area(ring) > 60)
   const footprints = geography.features.filter((feature) => feature.campusId === id).map((feature) => feature.ring)
-  const { t, iou, runnerUp, plateArea, footprintArea } = fit(rings, footprints)
+  const doors = (indoorData[id]?.['1']?.entrances ?? []).map((entrance) => entrance.p)
+  // Most of the plan's wall length runs along its own page axes (K, unlike the diagonal C).
+  let axis = 0, wall = 0
+  for (const ring of rings) for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy)
+    wall += length
+    const angle = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI) % 90
+    if (Math.min(angle, 90 - angle) < 3) axis += length
+  }
+  const { t, iou, runnerUp, plateArea, footprintArea } = fit(rings, footprints, doors, axis / wall > .7)
   const degrees = ((t.theta * 180 / Math.PI) % 360 + 360) % 360
   result[id] = {
     // x' = a*x - b*y + tx ; y' = b*x + a*y + ty

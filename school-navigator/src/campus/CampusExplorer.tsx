@@ -1,12 +1,16 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { barrieBuildings, campusLandmarks, campusPlaces, campusSource, searchCampus, type CampusFeatureId, type CampusCategory, type CampusPlace } from './barrieCampus'
+import { barrieBuildings, campusLandmarks, campusPlaces, campusSource, searchCampus, type BuildingCode, type CampusFeatureId, type CampusCategory, type CampusPlace } from './barrieCampus'
 import { geographicFootprints, geographicPlaces, parkingArea, campusBuildingPoiNames } from './campusGeography'
 import { campusGeographicReference } from './interiors/campusGeographicReference'
 import { buildingPlanLevels, findPlanRoom, findPlanRooms, floorLabel } from './interiors/interiorPlans'
 import { geographicGuidanceSteps, type CampusCamera, type CampusGuidance } from './interiors/campusGuidance'
 import { useCampusBuilding } from './interiors/useCampusBuilding'
 import { useIndoorReview } from './interiors/useIndoorReview'
+import { useSidewalkReview } from './useSidewalkReview'
 import CampusReviewPanel from './CampusReviewPanel'
+import FloorPlanView from './FloorPlanView'
+import { splitRouteByFloor } from './interiors/planRoute'
+import { planScene } from './interiors/planScene'
 import type { ProviderPlace } from './campusMapPresentation'
 import { campusDestinationUrl, readCampusDestination } from './campusLinks'
 import CampusLocationPicker from './CampusLocationPicker'
@@ -93,9 +97,32 @@ export default function CampusExplorer() {
   const buildingModel = useCampusBuilding(!workspace && showInterior ? interiorBuilding : null, routeFloor?.level ?? selectedPlanRoom?.level)
   const [reviewing, setReviewing] = useState(false)
   const review = useIndoorReview(building?.id ?? null, typeof buildingModel.view === 'number' ? buildingModel.view : null)
+  const sidewalks = useSidewalkReview()
   const guidance = useMemo<CampusGuidance | null>(() => journey.status === 'ready'
     ? { roomCode: journey.to, points: journey.points, levels: journey.levels,
       steps: geographicGuidanceSteps(journey.points), index: stepIndex } : null, [journey, stepIndex])
+  // The floor plan opens by itself whenever a room is involved, beside the map (below it on a phone);
+  // a choice to hide or expand it lasts for that route only.
+  const journeyKey = `${origin?.id ?? ''}>${destination?.id ?? ''}`
+  const [planChoice, setPlanChoice] = useState<{ key: string; mode: 'split' | 'full' | 'hidden' } | null>(null)
+  const [planPick, setPlanPick] = useState<{ key: string; building?: string; level?: number } | null>(null)
+  const routeBuildings = journey.status === 'ready' ? [...new Set(journey.plan.flatMap((place) => place ? [place.buildingId] : []))] : []
+  const defaultPlanBuilding = (journey.status === 'ready' ? journey.floor?.buildingId : undefined) ?? (building && buildingPlanLevels[building.id] ? building.id : undefined)
+  const pickedBuilding = planPick?.key === journeyKey && planPick.building && routeBuildings.includes(planPick.building) ? planPick.building : undefined
+  const planBuilding = pickedBuilding ?? defaultPlanBuilding
+  const planLevels = planBuilding ? buildingPlanLevels[planBuilding as BuildingCode] ?? [] : []
+  // Where the route is in this building: its last floor for the destination building, its first otherwise.
+  const routeFloors = journey.status === 'ready' ? journey.plan.flatMap((place) => place && place.buildingId === planBuilding ? [place.level] : []) : []
+  const routeFloor0 = planBuilding === defaultPlanBuilding ? routeFloors.at(-1) : routeFloors[0]
+  const pickedLevel = planPick?.key === journeyKey && planPick.building === planBuilding ? planPick.level : undefined
+  const planFloor = pickedLevel !== undefined && planLevels.includes(pickedLevel) ? pickedLevel
+    : routeFloor0 !== undefined && planLevels.includes(routeFloor0) ? routeFloor0
+      : typeof buildingModel.view === 'number' && planLevels.includes(buildingModel.view) ? buildingModel.view : planLevels.find((level) => level > 0) ?? planLevels[0]
+  const autoPlan = !!planBuilding && (!!destination?.room || !!origin?.room)
+  const planMode = reviewing || !planBuilding ? 'hidden' : planChoice?.key === journeyKey ? planChoice.mode : autoPlan ? 'split' : 'hidden'
+  const scene = planMode !== 'hidden' && planBuilding && planFloor !== undefined ? planScene(planBuilding, planFloor) : undefined
+  const planRoute = journey.status === 'ready' && planBuilding ? splitRouteByFloor(journey.plan, journey.ways, planBuilding) : { runs: {}, moves: {} }
+  const planEnds = journey.status === 'ready' ? { first: journey.plan[0], last: journey.plan[journey.plan.length - 1] } : undefined
   const campusBrowse = !query && category === 'All places' && section === 'explore'
   const places = found.places.filter((item) => section !== 'saved' || bookmarks.includes(item.id))
   const buildingResults = section === 'saved' ? [] : found.buildings
@@ -154,7 +181,7 @@ export default function CampusExplorer() {
     <p className="detail-building-name">Provider map information. This place is not linked to a verified campus service record. Current opening hours and access are not verified.</p>
     <button type="button" className="campus-primary" onClick={() => setCameraKey((value) => value + 1)}><Icon name="pin" /> Show on map</button>
   </> : null
-  const directions = useMemo(() => journey.status === 'ready' ? routeDirections(journey.points, journey.from, journey.to, journey.levels, journey.ways) : [], [journey])
+  const directions = useMemo(() => journey.status === 'ready' ? routeDirections(journey.points, journey.from, journey.to, journey.levels, journey.ways, journey.plan) : [], [journey])
   const arrived = following && !!guidance && stepIndex === guidance.steps.length - 1
   const quickDestinations = ['room:F114:1', 'service:library:K', 'service:tim-hortons:C']
     .flatMap((id) => campusLocationChoices.find((item) => item.id === id) ?? [])
@@ -189,18 +216,22 @@ export default function CampusExplorer() {
     const measure = () => {
       const bounds = stage.getBoundingClientRect()
       const phone = window.matchMedia('(max-width: 680px)').matches
+      const planOpen = planMode === 'split'
       // The phone's From/To panel flows above the map; map controls sit just under it.
       stage.style.setProperty('--top-stack', `${phone && search ? search.getBoundingClientRect().bottom - bounds.top + 6 : 16}px`)
       const top = Math.max(25, ...[phone ? search : null, phone ? chips : null].flatMap((element) =>
         element ? [element.getBoundingClientRect().bottom - bounds.top + 12] : []))
-      const next = phone ? { top, bottom: 80, left: 50, right: 60 } : { top: Math.max(top, 80), bottom: 100, left: 80, right: 90 }
+      // The canvas already shrinks to the room beside the plan, so only the controls need clearing.
+      const base = phone ? { top, bottom: planOpen ? 24 : 80, left: 50, right: 60 }
+        : planOpen ? { top: 70, bottom: 70, left: 70, right: 70 } : { top: Math.max(top, 80), bottom: 100, left: 80, right: 90 }
+      const next = base
       setMapInsets((previous) => Object.keys(next).every((key) => previous[key as keyof typeof next] === next[key as keyof typeof next]) ? previous : next)
     }
     const observer = new ResizeObserver(measure)
     for (const element of [stage, search, chips]) if (element) observer.observe(element)
     measure()
     return () => observer.disconnect()
-  }, [workspace, selected, roomCode, placeId, providerPlace, origin, journey.status])
+  }, [workspace, selected, roomCode, placeId, providerPlace, origin, journey.status, planMode])
 
   function selectFeature(id: CampusFeatureId, nextPlace: string | null = null, nextRoom: string | null = null, nextLevel?: number) {
     buildingModel.resetView()
@@ -304,7 +335,7 @@ export default function CampusExplorer() {
     <Suspense fallback={<p role="status">Loading map tools...</p>}><MapWorkspace /></Suspense>
   </div>
 
-  return <><div className={`campus-app geographic-experience${resultsOpen || section === 'about' || reviewing ? ' directory-open' : ''}${reviewing ? ' reviewing' : ''}`}>
+  return <><div className={`campus-app geographic-experience${resultsOpen || section === 'about' || reviewing ? ' directory-open' : ''}${reviewing ? ' reviewing' : ''}${planMode === 'split' ? ' plan-open' : ''}`}>
     <nav className="campus-rail" aria-label="Main navigation">
       <a className="campus-monogram" href="#" onClick={(event) => { event.preventDefault(); setSection('explore'); setQuery(''); setCategory('All places') }} aria-label="Campus home">n<span>.</span></a>
       <div className="rail-links">
@@ -320,7 +351,7 @@ export default function CampusExplorer() {
           : <h1>{section === 'saved' ? 'Saved places' : 'Map information'}</h1>}
       </header>
       {storageError && <p className="campus-notice error" role="alert">{storageError}</p>}
-      {reviewing ? <CampusReviewPanel review={review} building={building?.id ?? null} level={typeof buildingModel.view === 'number' ? buildingModel.view : null}
+      {reviewing ? <CampusReviewPanel review={review} paths={sidewalks} building={building?.id ?? null} level={typeof buildingModel.view === 'number' ? buildingModel.view : null}
         onBuilding={(id) => selectFeature(id)} onLevel={(next) => buildingModel.setView(next)} onClose={() => { setReviewing(false); review.select(null) }} />
       : section === 'about' ? <div className="campus-about">
         <span className="small-heading">ABOUT THIS EXPERIENCE</span>
@@ -404,10 +435,10 @@ export default function CampusExplorer() {
             <GeographicCampusMap footprints={geographicFootprints} places={geographicPlaces} selected={selected} focus={focus} resetKey={cameraKey}
               parkingArea={parkingArea} buildingPoiNames={campusBuildingPoiNames} services={campusPlaces} providerPlace={providerPlace} onProviderSelect={selectProviderPlace}
               reference={campusGeographicReference} sourceUrl={campusSource.url} onSelect={chooseMapPlace}
-              interior={buildingModel.geometry} floorView={buildingModel.view}
-              floorLabels={buildingModel.labels} insets={mapInsets}
+              interior={reviewing ? buildingModel.geometry : null} floorView={reviewing ? buildingModel.view : 'exterior'}
+              floorLabels={reviewing ? buildingModel.labels : []} insets={mapInsets}
               campusCamera={campusCamera} cameraSnap={cameraSnap}
-              room={selectedPlanRoom} guidance={guidance} review={reviewing ? { points: review.points, onClick: review.onMapClick } : undefined}               onRoomSelect={(code) => {
+              room={selectedPlanRoom} guidance={guidance} review={reviewing ? { points: review.points, lines: [...sidewalks.lines, ...review.hallLines], onClick: (position) => { if (!sidewalks.onMapClick(position)) review.onMapClick(position) } } : undefined}               onRoomSelect={(code) => {
                 if (building) chooseRoom(code)
                 else {
                   const target = findPlanRoom(code, 1)
@@ -416,13 +447,22 @@ export default function CampusExplorer() {
               }} selectedService={place} />
           </Suspense>
         </div>
+        {planMode === 'hidden' && planBuilding && !reviewing && <button type="button" className="plan-reopen" onClick={() => setPlanChoice({ key: journeyKey, mode: 'split' })}>See inside Building {planBuilding}</button>}
+        {scene && planBuilding && planMode !== 'hidden' && <FloorPlanView key={`${planBuilding}:${scene.level}:${journey.status === 'ready' ? Math.round(journey.metres) : 0}`} scene={scene} levels={planLevels} routeLevels={Object.keys(planRoute.runs).map(Number)}
+          onLevel={(level) => setPlanPick({ key: journeyKey, building: planBuilding, level })}
+          runs={planRoute.runs[scene.level] ?? []} moves={planRoute.moves[scene.level] ?? []}
+          start={planEnds?.first?.buildingId === planBuilding && planEnds.first.level === scene.level ? planEnds.first.p : undefined}
+          end={planEnds?.last?.buildingId === planBuilding && planEnds.last.level === scene.level ? planEnds.last.p : undefined}
+          roomCode={destination?.room?.code} title={`Building ${planBuilding}`} mode={planMode}
+          onMode={(mode) => setPlanChoice({ key: journeyKey, mode })} buildings={routeBuildings.filter((id) => buildingPlanLevels[id as BuildingCode])}
+          onBuilding={(id) => setPlanPick({ key: journeyKey, building: id })} />}
         <div className="journey-options compact-map-tools">
           <select aria-label="Campus camera" value={campusCamera} onChange={(event) => {
             const value = event.target.value
             if (value === 'top' || value === '3d' || value === 'overview' || value === 'follow') snapCamera(value)
           }}><option value="3d">3D buildings</option><option value="top">Top-down</option><option value="overview">Campus overview</option>
             <option value="follow" disabled={!guidance || !building}>Follow preview</option></select>
-          {building && buildingModel.levels && <select aria-label={`Building ${building.id} floor`} value={buildingModel.view} onChange={(event) => {
+          {reviewing && building && buildingModel.levels && <select aria-label={`Building ${building.id} floor`} value={buildingModel.view} onChange={(event) => {
             const value = event.target.value
             chooseFloor(value === 'exterior' || value === 'all' ? value : Number(value))
           }}><option value="exterior">Exterior</option><option value="all">{buildingModel.levels.includes(0) ? 'Above ground' : 'All floors'}</option>

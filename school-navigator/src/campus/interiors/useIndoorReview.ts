@@ -1,13 +1,14 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { BuildingCode } from '../barrieCampus'
 import { metresBetween } from '../campusWalkingGraph'
-import type { ReviewPoint } from '../GeographicCampusMap'
+import type { ReviewLine, ReviewPoint } from '../GeographicCampusMap'
 import { activeOverrides, committedOverrides, draftKey, mergeIndoor } from './indoorData'
-import { addItem, countOverrides, removeItem, restoreRemoved, reviewItems, setItemPosition, setItemVerified, type ItemKind, type Overrides } from './indoorOverrides'
+import { addHallPath, addItem, countOverrides, removeHallPath, removeItem, restoreRemoved, reviewItems, setItemPosition, setItemVerified, type ItemKind, type Overrides } from './indoorOverrides'
+import type { Point2 } from '../../types/school'
 import { lngLatToPlan, planToLngLat } from './geographicRegistration'
 import { allPlanRooms } from './interiorPlans'
 
-export type ReviewTool = 'select' | 'move' | 'add-entrance' | 'add-stair' | 'add-lift'
+export type ReviewTool = 'select' | 'move' | 'add-entrance' | 'add-stair' | 'add-lift' | 'draw-hall'
 const addKinds = { 'add-entrance': 'entrance', 'add-stair': 'stair', 'add-lift': 'lift' } as const
 const listKey = { entrance: 'entrances', stair: 'stairs', lift: 'lifts' } as const
 // A click this close to a marker (in metres) selects it.
@@ -21,6 +22,7 @@ export function useIndoorReview(building: BuildingCode | null, level: number | n
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tool, setTool] = useState<ReviewTool>('select')
   const [applied, setApplied] = useState(true)
+  const [hall, setHall] = useState<Point2[]>([])
 
   const setDraft = useCallback((next: Overrides) => {
     setDraftState(next)
@@ -41,6 +43,7 @@ export function useIndoorReview(building: BuildingCode | null, level: number | n
     if (!building || level === null) return
     const plan = lngLatToPlan(building, level, position)
     if (!plan) return
+    if (tool === 'draw-hall') { setHall((points) => [...points, plan]); return }
     if (tool === 'move' && selectedId) { setDraft(setItemPosition(draft, building, level, selectedId, plan)); setTool('select'); return }
     if (tool in addKinds) {
       const kind = addKinds[tool as keyof typeof addKinds]
@@ -59,13 +62,26 @@ export function useIndoorReview(building: BuildingCode | null, level: number | n
   }, [building, level, tool, selectedId, draft, points, setDraft])
 
   const edit = (change: (o: Overrides, building: string, level: number) => Overrides) => { if (building && level !== null) setDraft(change(draft, building, level)) }
+  // Hallways drawn on this floor, and the one being drawn, as map lines.
+  const hallLines = useMemo<ReviewLine[]>(() => {
+    if (!building || level === null) return []
+    const toMap = (line: Point2[]) => line.map((p) => planToLngLat(building, level, p))
+    const saved = (floor?.paths ?? []).map((flat): ReviewLine => ({ coords: toMap(flat.reduce<Point2[]>((all, v, i) => i % 2 ? all : [...all, [v, flat[i + 1]]], [])), kind: 'admin' }))
+    return [...saved, ...(hall.length ? [{ coords: toMap(hall), kind: 'pending' as const }] : [])]
+  }, [floor, hall, building, level])
+  const stopHall = () => { setHall([]); setTool('select') }
   const kindCounts = items.reduce<Record<ItemKind, { total: number; verified: number }>>((all, item) => {
     all[item.kind].total++
     if (item.verified) all[item.kind].verified++
     return all
   }, { door: { total: 0, verified: 0 }, entrance: { total: 0, verified: 0 }, stair: { total: 0, verified: 0 }, lift: { total: 0, verified: 0 } })
   return {
-    draft, floor, items, points, selected, selectedId, tool, unrouted, applied, kindCounts,
+    draft, floor, items, points, selected, selectedId, tool, unrouted, applied, kindCounts, hallLines, hall, halls: floor?.paths ?? [],
+    startHall: () => { setHall([]); setSelectedId(null); setTool('draw-hall') },
+    undoHall: () => setHall((points) => points.slice(0, -1)),
+    cancelHall: stopHall,
+    finishHall: () => { if (hall.length >= 2) edit((o, b, l) => addHallPath(o, b, l, hall)); stopHall() },
+    removeHall: (index: number) => edit((o, b, l) => removeHallPath(o, b, l, index)),
     changes: countOverrides(draft),
     select: (id: string | null, next: ReviewTool = 'select') => { setSelectedId(id); setTool(next) },
     setTool,
