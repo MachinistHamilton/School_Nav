@@ -256,12 +256,12 @@ for this project I used Github Copilot inside VScode to develope my app by promp
   At the start is easy to prompt, but then after mutliple iterations i found i reached a point where AI just would not progess the situation anymore. It seamed to reach a maximum recall on the conversation and jsut started looking at the last prompt instead of the .MD documents to see what we are working on. So my prompts became hyper specific and rageful. 
 
   5) What did you learn ?
-    I learned AI is very capeable but limited in how it interperates your vision.
-    As in that AI knows everything about coding but cannot do anything origional.
+  I learned AI is very capeable but limited in how it interperates your vision.
+  As in that AI knows everything about coding but cannot do anything origional.
 
-    6) Would you trust AI to build a whole application without human supervision.Not at this time, no i would not trust AI to be unsupervised.I have just experienced to many times where AI just goes off target and then doubles down on being off target. AI sometimes feels like being correct is second to making the user feel engauged.
+  6) Would you trust AI to build a whole application without human supervision.Not at this time, no i would not trust AI to be unsupervised.I have just experienced to many times where AI just goes off target and then doubles down on being off target. AI sometimes feels like being correct is second to making the user feel engauged.
 
 
-![Screenshot 1](School_Nav/screenshot1.png)
+![Screenshot 1](./screenshot1.png)
 
-![Screenshot 2](School_Nav/screenshot2.png)
+![Screenshot 2](./screenshot2.png)
