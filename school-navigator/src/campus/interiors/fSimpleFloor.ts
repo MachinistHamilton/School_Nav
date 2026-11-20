@@ -3,12 +3,22 @@ import type { Point2 } from '../../types/school'
 interface SimpleRoom { code: string; outline: Point2[] }
 interface SimpleLandmark { id: string; kind: 'entrance' | 'washroom'; name: string; point: Point2 }
 
-// Recesses visible on the corridor side of the supplied sheet. These are
-// display-only openings; current door use and access have not been checked.
-export const fThresholds: { code: string; left: number; right: number }[] = [
-  { code: 'F110', left: 581, right: 591 },
-  { code: 'F112', left: 744, right: 756 },
-  { code: 'F114', left: 823, right: 835 },
+// Recesses visible on the corridor side of the supplied sheet (F110, F112, F114), and an assumed
+// opening in the middle of the corridor-side wall of every other room that borders the corridor.
+// These are display-only openings; current door use and access have not been checked.
+// `edge` is the y of the room wall that faces the corridor.
+export const fThresholds: { code: string; left: number; right: number; edge: 796 | 835; assumed?: true }[] = [
+  { code: 'F110', left: 581, right: 591, edge: 835 },
+  { code: 'F112', left: 744, right: 756, edge: 835 },
+  { code: 'F114', left: 823, right: 835, edge: 835 },
+  { code: 'F115', left: 906.5, right: 918.5, edge: 835, assumed: true },
+  { code: 'F116A', left: 987.5, right: 999.5, edge: 835, assumed: true },
+  { code: 'F116B', left: 1069.5, right: 1081.5, edge: 835, assumed: true },
+  { code: 'F121', left: 714.5, right: 726.5, edge: 796, assumed: true },
+  { code: 'F120B', left: 815.5, right: 827.5, edge: 796, assumed: true },
+  { code: 'F120A', left: 884, right: 896, edge: 796, assumed: true },
+  { code: 'F119', left: 970.5, right: 982.5, edge: 796, assumed: true },
+  { code: 'F118', left: 1067, right: 1079, edge: 796, assumed: true },
 ]
 
 const rectangle = (x: number, y: number, right: number, bottom: number): Point2[] =>

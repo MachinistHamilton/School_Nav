@@ -1,0 +1,37 @@
+/* Review mode: labels and building markers must not swallow the clicks that place or pick a dot. */
+.campus-app.reviewing .campus-room-label, .campus-app.reviewing .geo-marker { pointer-events: none; }
+
+/* Review mode: the map admin's panel for checking derived doors, entrances, stairs and lifts. */
+.campus-review { display: grid; gap: 10px; padding: 14px; overflow-y: auto; font-size: 13px; color: #1f3d33; }
+.review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-head h2 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+.review-note { margin: 0; font-size: 12px; line-height: 1.4; color: #5f776c; }
+.review-note code { font-size: 11px; background: #eef3ef; padding: 1px 4px; border-radius: 4px; }
+.review-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.review-pickers label { display: grid; gap: 3px; font-size: 11px; font-weight: 650; color: #5f776c; }
+.review-pickers select { min-height: 40px; padding: 6px 8px; border: 1px solid #cfe0d5; border-radius: 8px; font: inherit; background: #fff; }
+.review-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 11.5px; font-weight: 650; }
+.review-dot { display: inline-flex; align-items: center; gap: 5px; }
+.review-dot::before { content: ''; width: 11px; height: 11px; border-radius: 50%; background: #0f766e; border: 2px solid #fff; box-shadow: 0 0 0 1px #0003; flex: none; }
+.review-dot.door::before { background: #2563eb; }
+.review-dot.entrance::before { background: #d97706; }
+.review-dot.stair::before { background: #7c3aed; }
+.review-key { display: inline-flex; align-items: center; gap: 5px; color: #5f776c; font-weight: 500; }
+.review-key::before { content: ''; width: 11px; height: 11px; border-radius: 50%; border: 3px solid #16a34a; flex: none; }
+.review-key.guessed::before { border-color: #dc2626; }
+.review-tools, .review-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.campus-review button:not(.quiet-tool) { min-height: 38px; padding: 6px 12px; border: 1px solid #cfe0d5; border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 650; color: #245d49; cursor: pointer; }
+.campus-review button[aria-pressed='true'] { background: #168251; border-color: #168251; color: #fff; }
+.campus-review button:disabled { opacity: .45; cursor: default; }
+.review-hint { margin: 0; padding: 6px 10px; border-radius: 8px; background: #eef6f0; font-size: 12px; color: #245d49; }
+.review-hint.placing { background: #fff4d6; color: #7a4b00; font-weight: 650; }
+.review-selected { display: grid; gap: 6px; padding: 10px; border: 1px solid #b9d6c5; border-radius: 10px; background: #f7fbf8; }
+.review-selected small { color: #5f776c; }
+.review-check { display: flex; align-items: center; gap: 8px; font-weight: 650; min-height: 32px; }
+.review-check input { width: 20px; height: 20px; accent-color: #168251; }
+.review-list > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.review-list > summary small { font-weight: 500; color: #5f776c; }
+.review-list ul { list-style: none; margin: 0 0 6px; padding: 0; max-height: 28dvh; overflow-y: auto; display: grid; gap: 4px; }
+.review-list li button { width: 100%; justify-content: flex-start; display: flex; align-items: center; gap: 8px; border-radius: 8px !important; text-align: left; }
+.review-list li button small { margin-left: auto; color: inherit; opacity: .75; font-weight: 500; }
+.review-save { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid #e1e8e3; }

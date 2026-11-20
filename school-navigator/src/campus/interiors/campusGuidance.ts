@@ -1,8 +1,7 @@
 import type { Point2 } from '../../types/school'
 import type { LngLat } from '../campusGeography'
 import type { BuildingCode } from '../barrieCampus'
-import { referencePoint } from '../campusReference'
-import { floorRegistration, registerFloorPoint } from './floorRegistration'
+import { planToLngLat } from './geographicRegistration'
 import { fGeographicPoint, geographicMetres, metresToLngLat } from './fGeographicPilot'
 import type { PlanRoute } from './interiorPlans'
 
@@ -11,9 +10,23 @@ export interface GuidanceStep { position: LngLat; bearing: number }
 export interface CampusGuidance {
   roomCode: string
   points: LngLat[]
-  floorStripe: LngLat[]
+  // The floor each route point is on (null outdoors), so a floor shows only its own part of the route.
+  levels: (number | null)[]
   steps: GuidanceStep[]
   index: number
+}
+
+// The stretches of a route that lie on one floor, as stripe outlines for that floor.
+export function routeStripes(points: LngLat[], levels: (number | null)[], level: number): LngLat[][] {
+  const stripes: LngLat[][] = []
+  let run: LngLat[] = []
+  const flush = () => { if (run.length > 1) stripes.push(fRouteStripe(run)); run = [] }
+  points.forEach((point, i) => {
+    if (levels[i] === level) run.push(point)
+    else flush()
+  })
+  flush()
+  return stripes
 }
 
 // Put the stripe just above the corridor extrusion so it stays visible in 3D.
@@ -35,7 +48,7 @@ export function fRouteStripe(points: LngLat[]): LngLat[] {
 
 export function campusFloorPoint(buildingId: BuildingCode, level: number, point: Point2): LngLat {
   if (buildingId === 'F' && level === 1) return fGeographicPoint(point)
-  return referencePoint(registerFloorPoint(floorRegistration(buildingId, level), point))
+  return planToLngLat(buildingId, level, point)
 }
 
 // Keep every corridor bend and stop exactly at the reviewed approach endpoint.

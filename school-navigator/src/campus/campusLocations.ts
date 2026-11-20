@@ -1,6 +1,7 @@
-import { barrieBuildings, campusLandmarks, campusPlaces, type CampusFeatureId } from './barrieCampus'
+import { barrieBuildings, campusLandmarks, campusPlaces, type BuildingCode, type CampusFeatureId } from './barrieCampus'
 import type { LngLat } from './campusGeography'
-import { campusWalk, hasWalkingNode } from './campusWalkingGraph'
+import { approachHub, buildingApproach, campusWalk, hasWalkingNode } from './campusWalkingGraph'
+import { verifiedRooms } from './interiors/indoorData'
 import { allPlanRooms, fEntrances, floorLabel, type PlanRoom } from './interiors/interiorPlans'
 
 export interface CampusLocationChoice {
@@ -54,17 +55,59 @@ export function destinationLocation(featureId: CampusFeatureId | null, placeId: 
   return matches.length === 1 ? matches[0] : null
 }
 
-export type CampusJourney = { status: 'ready'; points: LngLat[]; metres: number; from: string; to: string }
+export type CampusJourney = { status: 'ready'; points: LngLat[]; levels: (number | null)[]; ways: ('stair' | 'lift' | null)[]; metres: number; from: string; to: string; indoor: boolean
+  floor?: { buildingId: BuildingCode; level: number }; note?: string }
   | { status: 'waiting' | 'unavailable' | 'same'; message: string }
 
-export function planCampusJourney(from: CampusLocationChoice | null, to: CampusLocationChoice | null): CampusJourney {
+function placeName(featureId: CampusFeatureId): string {
+  return barrieBuildings.some((building) => building.id === featureId) ? `Building ${featureId}`
+    : campusLandmarks.find((landmark) => landmark.id === featureId)?.name ?? featureId
+}
+
+// A place with no mapped doorway of its own is reached at its building's entrance,
+// unless the other end is in the same building (the way inside is unknown).
+function endpoint(choice: CampusLocationChoice, other: CampusLocationChoice, role: 'from' | 'to') {
+  if (hasWalkingNode(choice.id)) return { id: choice.id, partial: false }
+  if (choice.featureId === other.featureId) return undefined
+  const hub = choice.featureId === 'F' ? 'feature:F' : approachHub(choice.featureId, role)
+  return hub ? { id: hub, partial: true } : undefined
+}
+
+export function planCampusJourney(from: CampusLocationChoice | null, to: CampusLocationChoice | null, stepFree = false): CampusJourney {
   if (!from || !to) return { status: 'waiting', message: 'Choose From and To to plan your journey.' }
   if (from.id === to.id) return { status: 'same', message: 'From and To are the same location.' }
-  const walk = campusWalk(from.id, to.id)
-  const label = (choice: CampusLocationChoice) => choice.featureId === 'parking-F'
-    ? 'Lot F sidewalk access' : choice.id === 'feature:F' ? 'Building F south entrance' : choice.room?.code ?? choice.label
-  if (walk && walk.points.length > 1) return { status: 'ready', points: walk.points, metres: walk.metres, from: label(from), to: label(to) }
-  const missing = !hasWalkingNode(to.id) ? to : !hasWalkingNode(from.id) ? from : to
-  return { status: 'unavailable', message: `${missing.room?.code ?? missing.label} has no mapped entrance or doorway yet. `
-    + 'Routes currently reach Building F, rooms F110, F112 and F114, from any campus parking lot.' }
+  const start = endpoint(from, to, 'from'), finish = endpoint(to, from, 'to')
+  const walk = start && finish ? campusWalk(start.id, finish.id, stepFree) : undefined
+  if (stepFree && start && finish && !walk && campusWalk(start.id, finish.id)) {
+    return { status: 'unavailable', message: 'No step-free way was found on the plans or the mapped paths (it needs stairs or steps). '
+      + 'Turn off Step-free to see the route that uses them.' }
+  }
+  if (start && finish && walk && walk.points.length > 1) {
+    const label = (choice: CampusLocationChoice, partial: boolean) => partial ? placeName(choice.featureId)
+      : choice.id === 'feature:F' ? 'Building F south entrance' : choice.room?.code ?? choice.label
+    const approach = (choice: CampusLocationChoice) => choice.featureId === 'F' ? 'Building F’s south entrance'
+      : buildingApproach(choice.featureId)?.kind === 'entrance' ? `a Building ${choice.featureId} entrance read from its floor plan`
+        : `the closest path to ${placeName(choice.featureId)}`
+    const floorChoice = [to, from].find((choice) => !!choice.startId || !!choice.room && hasWalkingNode(choice.id))
+    const derivedRooms = [from, to].filter((choice) => !!choice.room && choice.featureId !== 'F' && hasWalkingNode(choice.id))
+    const derived = derivedRooms.length > 0
+    const checked = derived && derivedRooms.every((choice) => verifiedRooms.has(choice.id))
+    const finishNote = (choice: CampusLocationChoice) => choice.featureId === 'F' ? ' The way inside to this room isn’t mapped yet.'
+      : choice.room ? ' The way inside to this room isn’t mapped yet.'
+        : buildingApproach(choice.featureId)?.kind === 'entrance' ? '' : ' Its entrance and the way inside aren’t mapped yet.'
+    const notes = [
+      finish.partial && `Ends at ${approach(to)}.${finishNote(to)}`,
+      start.partial && `Starts at ${approach(from)}.`,
+      derived && (checked ? 'The room door was checked on site; entrances, stairs and corridors are still read from the floor plans.'
+        : 'Doors and indoor paths are read from the floor plans, not field-verified.'),
+    ].filter((note): note is string => !!note)
+    return { status: 'ready', points: walk.points, levels: walk.levels, ways: walk.ways, metres: walk.metres, from: label(from, start.partial), to: label(to, finish.partial),
+      indoor: !!floorChoice, floor: floorChoice ? floorChoice.startId ? { buildingId: 'F', level: 1 }
+        : { buildingId: floorChoice.room!.buildingId, level: floorChoice.room!.level } : undefined, note: notes.join(' ') || undefined }
+  }
+  if (from.featureId === to.featureId) {
+    return { status: 'unavailable', message: `Both places are inside ${placeName(to.featureId)}, and the way between them isn’t mapped (a room without a found door, or a floor with no connected stair). Try a start outside the building.` }
+  }
+  const missing = !finish ? to : from
+  return { status: 'unavailable', message: `${missing.room?.code ?? missing.label} can’t be routed yet. Routes reach any campus lot or building.` }
 }

@@ -1,0 +1,132 @@
+{
+ "A": {
+  "a": 0.190253,
+  "b": 0.026738,
+  "tx": -8868669.44,
+  "ty": -5529569.87,
+  "metricsPlan": {
+   "iou": 0.907,
+   "runnerUpIou": 0.89,
+   "rotationDegrees": 8,
+   "mercatorMetresPerPoint": 0.1921,
+   "plateOverFootprint": 1
+  }
+ },
+ "C": {
+  "a": -0.115981,
+  "b": 0.084265,
+  "tx": -8868442.48,
+  "ty": -5529124.39,
+  "metricsPlan": {
+   "iou": 0.8,
+   "runnerUpIou": 0.77,
+   "rotationDegrees": 144,
+   "mercatorMetresPerPoint": 0.1434,
+   "plateOverFootprint": 1
+  }
+ },
+ "D": {
+  "a": 0.108164,
+  "b": 0.015917,
+  "tx": -8868595.74,
+  "ty": -5529499.98,
+  "metricsPlan": {
+   "iou": 0.868,
+   "runnerUpIou": 0.852,
+   "rotationDegrees": 8.4,
+   "mercatorMetresPerPoint": 0.1093,
+   "plateOverFootprint": 1.01
+  }
+ },
+ "E": {
+  "a": 0.120705,
+  "b": 0.016964,
+  "tx": -8868682.87,
+  "ty": -5529644.18,
+  "metricsPlan": {
+   "iou": 0.942,
+   "runnerUpIou": 0.939,
+   "rotationDegrees": 8,
+   "mercatorMetresPerPoint": 0.1219,
+   "plateOverFootprint": 1
+  }
+ },
+ "F": {
+  "a": -0.017819,
+  "b": 0.135818,
+  "tx": -8868348.37,
+  "ty": -5529331.85,
+  "metricsPlan": {
+   "iou": 0.935,
+   "runnerUpIou": 0.924,
+   "rotationDegrees": 97.5,
+   "mercatorMetresPerPoint": 0.137,
+   "plateOverFootprint": 1
+  }
+ },
+ "H": {
+  "a": 0.11889,
+  "b": 0.012496,
+  "tx": -8868672.96,
+  "ty": -5529727.53,
+  "metricsPlan": {
+   "iou": 0.859,
+   "runnerUpIou": 0.826,
+   "rotationDegrees": 6,
+   "mercatorMetresPerPoint": 0.1195,
+   "plateOverFootprint": 1
+  }
+ },
+ "J": {
+  "a": 0.056931,
+  "b": -0.172924,
+  "tx": -8868913.57,
+  "ty": -5529240.66,
+  "metricsPlan": {
+   "iou": 0.892,
+   "runnerUpIou": 0.889,
+   "rotationDegrees": 288.2,
+   "mercatorMetresPerPoint": 0.1821,
+   "plateOverFootprint": 1
+  }
+ },
+ "K": {
+  "a": -0.080121,
+  "b": 0.164273,
+  "tx": -8868366.22,
+  "ty": -5529236.12,
+  "metricsPlan": {
+   "iou": 0.687,
+   "runnerUpIou": 0.683,
+   "rotationDegrees": 116,
+   "mercatorMetresPerPoint": 0.1828,
+   "plateOverFootprint": 1
+  }
+ },
+ "M": {
+  "a": 0.03178,
+  "b": -0.226124,
+  "tx": -8869182.44,
+  "ty": -5529461.8,
+  "metricsPlan": {
+   "iou": 0.949,
+   "runnerUpIou": 0.942,
+   "rotationDegrees": 278,
+   "mercatorMetresPerPoint": 0.2283,
+   "plateOverFootprint": 1
+  }
+ },
+ "N": {
+  "a": 0.098349,
+  "b": 0.013682,
+  "tx": -8868622.04,
+  "ty": -5529864.71,
+  "metricsPlan": {
+   "iou": 0.917,
+   "runnerUpIou": 0.915,
+   "rotationDegrees": 7.9,
+   "mercatorMetresPerPoint": 0.0993,
+   "plateOverFootprint": 1
+  }
+ }
+}

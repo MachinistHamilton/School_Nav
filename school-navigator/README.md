@@ -11,7 +11,7 @@ Streets, parking and other provider buildings remain visible.
 F is registered from two source-facade endpoints to its stored OSM footprint,
 preserving plan proportions. Its labels, landmarks and reviewed corridor preview
 share that transform. Alignment and heights are approximate, not surveyed.
-The other building interiors still use their existing schematic previews.
+The other building interiors are fitted to their footprints and shown on the same map.
 There is no live location; the student chooses From. Routes cover mapped
 outdoor paths to Building F and its reviewed corridor connections.
 
@@ -76,8 +76,17 @@ Provider service points resolve to the same card as search when their name and
 mapped building agree.
 Walking routes use OpenStreetMap sidewalks, paths and parking aisles from
 `src/campus/campusWalkways.json`, refreshed with
-`node scripts/importCampusWalkways.mjs`, from any of the 14 lots to Building F's
-entrance and F110, F112 and F114; other destinations report no mapped entrance.
+`node scripts/importCampusWalkways.mjs`, from any of the 14 lots to every campus
+building. Building F and nine other buildings have plan-derived doors, entrances,
+corridors, stairs and lifts (about 370 of 380 rooms routable, not field-verified;
+rebuild with `node scripts/buildCampusIndoor.mjs`, align floors with
+`node scripts/alignCampusFloors.mjs`, positions from `node scripts/fitCampusRegistrations.mjs`).
+Hand corrections live in `src/campus/interiors/campusOverrides.json`, made with About > Review
+doors and stairs, so regenerating never loses them.
+Anything else ends at an approximate
+entrance (a footpath end at the wall, else the closest path) and says so. Step-by-step directions use relative turns.
+`src/campus/CampusCharacter.css` holds the personality layer (greeting, quick picks, route
+draw-in, destination pin), which respects reduced motion.
 
 The earlier map builder and upload
 tools remain available under About > Open map builder, without requiring a

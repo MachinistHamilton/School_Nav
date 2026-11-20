@@ -1,5 +1,106 @@
 # Architecture decisions
 
+## Corrections are a separate file, applied on top of generated data
+
+`campusIndoor.json` is regenerated from the PDFs, so hand edits to it would be lost. Instead
+`campusOverrides.json` holds only the differences, keyed by building, floor and item (a door by
+room code; an entrance, stair or lift by its index in the generated list, or `add`). `indoorData.ts`
+merges the two once at load and everything (walking graph, wall gaps, journey notes) reads the
+merged result, so generated and corrected data take exactly the same path. Items that were moved or
+added carry no generated corridor node, so the graph joins them to the nearest corridor point.
+
+An admin draft in localStorage replaces the committed file on that browser only, so editing never
+affects students; sharing means committing the exported file. Routing is built once at load, so a
+draft applies after a reload rather than live; the review dots update immediately. A bad or old
+draft falls back to the committed file instead of breaking the app.
+
+`verified` means "checked on site", set by hand. Only the destination room's door is claimed in the
+route note, because the entrance, stairs and corridors may still be unchecked.
+
+## Step-free routing is an edge filter, not a second graph
+
+Edges carry an optional kind (`steps` for OSM step ways, `stair` for the link between
+two stair nodes). The solver takes a set of kinds to avoid, so step-free routing reuses the
+one graph and lifts need no special case. When a step-free route does not exist but a
+normal one does, the app says so and names the toggle rather than showing the stair route
+silently. The setting is stored in localStorage only. The graph does not know widths,
+slopes, door types or automatic openers, so the UI claims "avoids stairs and steps", not
+"accessible".
+
+## Align floors by scale and shift, and link them with stairs
+
+The sheet draws each floor at its own scale (K3 is drawn about 1.4 times larger than K2),
+so the earlier two-anchor hand alignment drifted and K2 appeared rotated. Floors share a
+heading, so each floor now has only a scale and a shift into the Level 1 drawing. The
+shift comes from sliding the floor's footprint and room layout over the floor below and
+rewarding stairs and lifts that coincide; the scale comes from the drawn stair tread
+depth, which is a standard dimension, checked against the overlap. Stair-to-stair links
+then use mutual nearest neighbours within 12 m. The hand anchors remain only as a
+fallback. A floor whose room cannot be reached from outside (no entrance and no linked
+stair or lift) is dropped from the graph rather than routed to approximately.
+
+Each route point carries its floor so one floor draws only its own stripe; the route line
+itself stays visible on every floor, and directions add "Take the stairs up to Level N".
+Lifts are linked but cost more than a flight, so the nearer way wins.
+
+Rooms get a door by rule, in order: a notch in the room wall, the middle of the longest
+wall shared with a corridor, the wall nearest a corridor. Each is labelled approximate.
+For F, rooms that border the corridor get a door in the middle of that wall; the three
+recesses visible on the sheet are kept as they are.
+
+## Derive doors, entrances and corridors from the plans, and register every building
+
+No source marks doors outside F, but the plan PDFs draw them: doorways are small
+notches in room walls, entrances are blue arrowheads, and white shapes are circulation.
+`scripts/buildCampusIndoor.mjs` paints the shapes in draw order, finds circulation
+pockets cut into each room outline (the door), reads the arrowheads (the entrance),
+and runs shortest paths over the circulation. Every plan is first fitted to its OSM
+footprint by raster overlap (`scripts/fitCampusRegistrations.mjs`), validated against
+F's hand registration (rotation within 0.3 degrees, scale within 2.4%, anchors within
+2 m). The results are committed JSON, so the runtime has no extra dependencies.
+
+Routing: indoor nodes join the OSM graph at the nearest walkway node to each entrance
+(<= 90 m). Entering or leaving a building through an entrance costs a flat 400 m so
+that a route never cuts through a building, and the same cost applies to every route
+that ends indoors, so entrance choice is unaffected. Only rooms whose door reaches an
+entrance on the same floor are routable (`ok`); everything else falls back to the
+building's entrance and says so. F keeps its reviewed hand-built graph.
+
+All of this is derived, approximate and labelled "not field-verified". Known limits:
+merged room regions can get a far or wrong door, K's fit is the weakest (IoU .69),
+there are no stairs or lifts, and floors with no entrance arrow are not routable.
+Replace a building's derived data with surveyed data by editing its entry in
+`campusIndoor.json` or improving the generator; the graph and UI do not change.
+
+## Reach every building at an approximate entrance, and say so (superseded for buildings with plans)
+
+Only F has entrances and an indoor graph; the plan JSON has no entrance data and
+OpenStreetMap has three entrance nodes. Rather than limit routing to F, derive each
+other building's approach from the data we trust: a footpath that ends within 15 m
+of the footprint (paths usually end at a door), else the closest walkway node. Use
+separate start and finish hub nodes with zero-cost edges to the approach nodes so the
+shortest-path solver picks the nearest one and a route can never cut through a
+building between two approaches. A place with no node of its own (service, room, or
+an F room without a corridor route) resolves to its building's approach, unless the
+other end is in the same building, where the way inside is unknown and no route is
+drawn. Every partial route carries a note ("Ends at the closest path to Building K.
+Its entrance and the way inside isn’t mapped yet."); none claims a door.
+Overriding the heuristic later means replacing a building's approach nodes with
+verified ones; nothing else changes.
+
+Keep the real campus map in view once a start is chosen, because the unregistered
+schematic scene has no relationship to the route. Do not pass another building's
+schematic interior to the geographic scene.
+
+## Give the experience character without hiding the facts
+
+Warm, plain copy (a time-of-day greeting, "Where to?"), one-tap quick picks, a route
+that draws itself and a destination pin, and an arrival message make the app friendlier.
+Animation is decoration only: it never delays or replaces a result, the route
+gradient is set back to solid when it finishes or is interrupted, and
+`prefers-reduced-motion` turns it off. Directions use relative turns because the map
+can be rotated and "north" is not "up".
+
 ## Route over community walkway data, not per-lot hand mapping
 
 A student can park in any lot, so routing only from Lot F made most arrivals a

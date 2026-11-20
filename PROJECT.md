@@ -25,8 +25,88 @@ Walking routes run over `campusWalkways.json`, OpenStreetMap sidewalks, paths,
 crossings and parking aisles imported by `scripts/importCampusWalkways.mjs`. Each
 of the 14 lots joins that network at its centre (Lot F keeps its reviewed
 sidewalk access); Building F's south entrance and corridor graph join it at the
-mapped south sidewalk spur. Only Building F and rooms F110, F112 and F114 have
-entrances, so other destinations report that clearly instead of drawing a guess.
+mapped south sidewalk spur.
+
+Buildings with a supplied plan (A, C, D, E, H, J, K, M, N) have registered floors and
+derived doors (see "Indoor derivation" below). Only B (no plan) and the buildings
+without plans are still reached at an approximate entrance: the end of a footpath that
+meets the building's wall (within 15 m), else the closest mapped path. Services and
+rooms without a found door, and rooms on floors with no entrance, end at their
+building's approach (a derived entrance where one exists). The route says what it
+reached and that the inside is not mapped. Two places inside one building are routable
+only when both have a found door on the same floor with an entrance.
+
+### Registration and indoor derivation
+
+`scripts/fitCampusRegistrations.mjs` fits each building's Level 1 plan to its OSM
+footprint by maximising raster overlap and writes `campusRegistrations.json` (IoU: A .91,
+C .80, D .87, E .94, F .94, H .86, J .89, K .69, M .95, N .92; F agrees with its hand
+registration within 4 m). `interiors/geographicRegistration.ts` applies it. The map and
+tile rewriting cover every registered building, so one geographic scene is always used.
+
+Floors are aligned to each other by `scripts/alignCampusFloors.mjs` (run after the indoor
+build; writes `floorAlignment.json`). A sheet draws each floor at its own scale, so every
+floor gets a scale and shift into the Level 1 drawing, found by sliding its footprint and
+room layout over the floor below, rewarding stairs and lifts that land on each other, and
+using the standard tread depth of the drawn stairs (`unit`) as the scale. Matched stairs
+then sit within about 1 to 5 m of each other in most buildings. K's upper floors are the
+weakest (their footprints barely overlap K1's).
+
+`scripts/buildCampusIndoor.mjs` rebuilds `campusIndoor.json` from the plan PDFs/JSON.
+Per floor it paints the plan shapes in draw order (rooms, corridors), splits merged grey
+areas along interior wall lines, and then derives:
+
+- **Doors**: circulation "pockets" notched into a room outline; else the middle of the
+  longest shared wall (`est` 1); else, for a room that touches no corridor, the wall
+  nearest a corridor (`est` 2); named open lobbies need no door (`est` 3, `w` 0).
+- **Entrances**: the blue arrowheads on the PDFs.
+- **Stairs and lifts**: the round stair/lift badges (recognised by their glyph), merged with
+  the runs of tread lines beside them.
+- **Cleaned geometry** (`shapes`): room outlines by code, corridor outlines and the building
+  shell, simplified so raster stair-stepping on diagonals disappears.
+- **Corridor paths**: shortest paths between doors, entrances, stairs and lifts; a corridor
+  the plan draws in separate pieces is joined to the nearest piece that leads to an entrance.
+
+`campusWalkingGraph.ts` adds each floor to the walking graph (room, doorway, corridor,
+entrance, stair, lift), joins entrances to the nearest OSM walkway node (<= 90 m) with a
+400 m entering/leaving penalty so a route never cuts through a building, and links each
+stair or lift to the one directly above or below it (mutual nearest within 12 m; a flight
+costs 14 m, a lift 22 m). A room whose floor cannot be reached from outside is dropped
+from the graph, so the app says so instead of drawing a broken route. Each route point
+carries its floor, so a floor shows only its own stripe and the step list says "Take the
+stairs up to Level 3". `campusBuildingModels.ts` draws every floor from the cleaned
+outlines, with wall gaps and thresholds at doors and entrances, stepped ramps for stairs
+and dark shafts for lifts.
+
+Building F keeps its reviewed hand-built floor and now has an opening for every room that
+borders its corridor: the three recesses on the sheet (F110, F112, F114) plus assumed
+openings for F115, F116A, F116B, F118, F119, F120A, F120B and F121. F's north-west rooms
+(F117, F125A to F130) border no corridor on the sheet and still have no way in.
+
+All of this is derived, approximate and unverified. About 352 of the 361 rooms in the nine
+plan-derived buildings plus 11 of F's 19 rooms are routable from any lot; the rest (K2's
+north-west wing, which the plan clips, K210 and K241 on K2's long wing, and F's
+unconnected rooms) fall back to the building entrance. Merged room regions can get a
+wrong door.
+
+### Reviewing and correcting the derived data
+
+Open About > **Review doors and stairs** (for the map admin). Choose a building and floor; the
+floor's doors, entrances, stairs and lifts appear as dots (blue door, orange entrance, purple
+stairs, teal lift; green ring = checked on site, red ring = a door guessed from wall shape). Click
+a dot or its list entry to mark it checked, move it, or hide/reset it; use + Entrance/Stairs/Lift
+to add one, and pick a room from "Rooms with no route" to place its door. Corrections are saved
+in this browser, take effect on routes after a reload, and are shared by exporting the JSON
+(Copy/Download) over `src/campus/interiors/campusOverrides.json`. Students see "The room door was
+checked on site" when a destination door is verified. See DECISIONS.md.
+
+The route panel has a **Step-free route** option that avoids outdoor steps and staircases
+and climbs by lift (see DECISIONS.md). The route panel also lists step-by-step directions as relative turns (never compass
+points, because the map can be rotated) and the map draws the route from the start,
+then drops a destination pin. A friendly header, quick-pick chips and an arrival
+message ("You made it to F114!") give the app some character; all animation respects
+reduced-motion settings.
+
 Earlier sections below describing GPS, Street View and Drive/Walk are superseded.
 
 ### F pilot: calculate routes from connections
@@ -55,9 +135,10 @@ including tile-clipped parts, retaining other buildings and every other source
 layer. No whole-feature ID exclusion or opaque ground mask is used. It reuses
 MapLibre's already-installed vector-tile utilities, now declared directly.
 
-Other selected building interiors retain their existing schematic scene and
-floors; they have not been geographically registered by this pilot. Switching
-between those previews and F retains one MapLibre instance. Outdoor GPS can
+Other selected building interiors are now geographically registered too (see
+"Registration and indoor derivation" above); the sentence below describes the original F pilot.
+Switching
+between buildings retains one MapLibre instance. Outdoor GPS can
 appear on the geographic map, including the F view, but never chooses a room,
 floor or manual corridor origin. Physical alignment still needs an on-campus
 check before treating it as navigation-grade.

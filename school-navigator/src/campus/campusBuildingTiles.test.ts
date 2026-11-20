@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { VectorTile } from '@mapbox/vector-tile'
 import { GeoJSONWrapper, fromVectorTileJs, type Feature } from '@maplibre/vt-pbf'
 import { PbfReader } from 'pbf'
-import { fTileRequest, loadFBuildingTile, removeFBuilding, vectorTileAddress } from './campusBuildingTiles'
+import { campusTileRequest, loadCampusBuildingTile, removeRegisteredBuildings, vectorTileAddress } from './campusBuildingTiles'
 import { geographicFootprints, type LngLat } from './campusGeography'
 
 const address = { z: 14, x: 4566, y: 5931 }
@@ -36,7 +36,7 @@ describe('F provider building replacement', () => {
       [-79.66858, 44.41088], [-79.66862, 44.41088],
     ]
     const data = encode([{ id: 42, type: 3, tags: { render_height: 5 }, geometry: [ring, neighbour, hole.map(point)] }])
-    const before = decode(data), after = decode(removeFBuilding(data, address))
+    const before = decode(data), after = decode(removeRegisteredBuildings(data, address))
     expect(before.layers.building.feature(0).toGeoJSON(address.x, address.y, address.z).geometry.type).toBe('MultiPolygon')
     const remaining = after.layers.building.feature(0)
     expect(remaining.id).toBe(42)
@@ -53,18 +53,29 @@ describe('F provider building replacement', () => {
       [-79.6667156741, 44.4111907559],
     ]
     const data = encode([{ id: 42, type: 3, tags: {}, geometry: [clipped.map(point)] }])
-    expect(decode(removeFBuilding(data, address)).layers.building?.length ?? 0).toBe(0)
+    expect(decode(removeRegisteredBuildings(data, address)).layers.building?.length ?? 0).toBe(0)
     const untouched = encode([{ id: 42, type: 3, tags: {}, geometry: [neighbour] }])
-    expect(removeFBuilding(untouched, address)).toBe(untouched)
+    expect(removeRegisteredBuildings(untouched, address)).toBe(untouched)
+  })
+
+  it('removes every registered building, and only those', () => {
+    const outline = (id: string) => geographicFootprints.features.find((feature) => feature.properties.campusId === id)!
+      .geometry.coordinates[0].map(([x, y]) => point([x, y]))
+    const buildings = ['K', 'C', 'N', 'M', 'A'].map((id, index) => ({ id: index + 1, type: 3 as const, tags: { id }, geometry: [outline(id)] }))
+    // Building B has no supplied plan, so the provider's shape must stay.
+    const kept = { id: 99, type: 3 as const, tags: { id: 'B' }, geometry: [outline('B')] }
+    const after = decode(removeRegisteredBuildings(encode([...buildings, kept]), address))
+    expect(after.layers.building.length).toBe(1)
+    expect(after.layers.building.feature(0).properties).toEqual({ id: 'B' })
   })
 
   it('intercepts only relevant provider tiles, not other hosts, map assets or distant tiles', () => {
     const url = `https://tiles.openfreemap.org/planet/example/${address.z}/${address.x}/${address.y}.pbf`
     expect(vectorTileAddress(url)).toEqual(address)
-    expect(fTileRequest(url)).toBe(`campus-f://${url}`)
+    expect(campusTileRequest(url)).toBe(`campus-buildings://${url}`)
     for (const other of [url.replace('tiles.openfreemap.org', 'example.com'), url.replace('/5931.pbf', '/100.pbf'),
       url.replace('.pbf', '.png'), 'https://tiles.openfreemap.org/styles/liberty', url.replace('/14/', '/13/')]) {
-      expect(fTileRequest(other)).toBe(other)
+      expect(campusTileRequest(other)).toBe(other)
     }
   })
 
@@ -73,10 +84,10 @@ describe('F provider building replacement', () => {
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 503 }))
     try {
       const url = `https://tiles.openfreemap.org/planet/example/${address.z}/${address.x}/${address.y}.pbf`
-      await expect(loadFBuildingTile(`campus-f://${url}`, signal)).rejects.toThrow('(503)')
+      await expect(loadCampusBuildingTile(`campus-buildings://${url}`, signal)).rejects.toThrow('(503)')
       expect(fetch).toHaveBeenCalledWith(url, expect.objectContaining({ signal }))
       fetch.mockRejectedValue(new DOMException('Aborted', 'AbortError'))
-      await expect(loadFBuildingTile(`campus-f://${url}`, signal)).rejects.toThrow('Aborted')
+      await expect(loadCampusBuildingTile(`campus-buildings://${url}`, signal)).rejects.toThrow('Aborted')
     } finally { fetch.mockRestore() }
   })
 })

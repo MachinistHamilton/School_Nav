@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Map, Marker, NavigationControl, LngLatBounds, LngLat as MapLngLat, setWorkerUrl, addProtocol, type GeoJSONSource, type LayerSpecification, type FilterSpecification } from 'maplibre-gl'
+import { Map, Marker, NavigationControl, LngLatBounds, LngLat as MapLngLat, setWorkerUrl, addProtocol, type ExpressionSpecification, type GeoJSONSource, type LayerSpecification, type FilterSpecification } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { convertFilter } from '@maplibre/maplibre-gl-style-spec'
 import type { FeatureCollection, MultiPolygon } from 'geojson'
@@ -7,15 +7,15 @@ import { arrivalOverview, campusArea, campusPanBounds, clampToBounds, outsideCam
 import { barrieBuildings, type CampusFeatureId, type CampusPlace } from './barrieCampus'
 import { resolveCampusService, type ProviderPlace } from './campusMapPresentation'
 import { campusReference, type CampusReferenceData } from './campusReference'
-import { fTileRequest, loadFBuildingTile } from './campusBuildingTiles'
-import { campusBuildingShells, type BuildingGeometry, type BuildingFloorView } from './interiors/campusBuildingModels'
-import { campusFloorPoint, type CampusCamera, type CampusGuidance } from './interiors/campusGuidance'
+import { campusTileRequest, loadCampusBuildingTile } from './campusBuildingTiles'
+import { campusBuildingShells, floorElevation, type BuildingGeometry, type BuildingFloorView } from './interiors/campusBuildingModels'
+import { campusFloorPoint, routeStripes, type CampusCamera, type CampusGuidance } from './interiors/campusGuidance'
 import { allPlanRooms, type InteriorFloor, type PlanRoom } from './interiors/interiorPlans'
 import { fSimpleFloor } from './interiors/fSimpleFloor'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 setWorkerUrl(workerUrl)
-addProtocol('campus-f', (request, controller) => loadFBuildingTile(request.url, controller.signal, request.headers, request.credentials))
+addProtocol('campus-buildings', (request, controller) => loadCampusBuildingTile(request.url, controller.signal, request.headers, request.credentials))
 
 interface Props {
   footprints: FeatureCollection
@@ -41,9 +41,28 @@ interface Props {
   guidance: CampusGuidance | null
   onRoomSelect: (code: string) => void
   selectedService?: CampusPlace
+  // Review mode: points drawn over the floor, and every map click goes to onClick instead of selecting.
+  review?: { points: ReviewPoint[]; onClick: (position: [number, number]) => void }
+}
+
+export interface ReviewPoint {
+  id: string
+  position: [number, number]
+  kind: 'door' | 'entrance' | 'stair' | 'lift'
+  verified: boolean
+  guessed: boolean
+  selected: boolean
 }
 
 type MapMarker = { marker: Marker; place: MapPlace; button: HTMLButtonElement }
+
+// Solid until `progress`, transparent after it, so the line can be revealed along its length.
+function routeGradient(color: string, progress: number): ExpressionSpecification {
+  if (progress >= 0.998) return ['interpolate', ['linear'], ['line-progress'], 0, color, 1, color]
+  const edge = Math.max(progress, 0.001)
+  const clear = color === '#ffffff' ? 'rgba(255,255,255,0)' : 'rgba(22,130,81,0)'
+  return ['interpolate', ['linear'], ['line-progress'], 0, color, edge, color, edge + 0.002, clear, 1, clear]
+}
 
 function updateMarkerVisibility(map: Map, entries: MapMarker[], selected: CampusFeatureId | null) {
   const occupied: Array<{ x: number; y: number; width: number; height: number }> = []
@@ -71,13 +90,13 @@ function updateMarkerVisibility(map: Map, entries: MapMarker[], selected: Campus
   }
 }
 
-export default function GeographicCampusMap({ footprints, places, parkingArea, buildingPoiNames, services, providerPlace, onProviderSelect, selected, focus, resetKey, onSelect, sourceUrl, reference, interior, floorView, floorLabels, insets, campusCamera, cameraSnap, room, guidance, onRoomSelect, selectedService }: Props) {
+export default function GeographicCampusMap({ footprints, places, parkingArea, buildingPoiNames, services, providerPlace, onProviderSelect, selected, focus, resetKey, onSelect, sourceUrl, reference, interior, floorView, floorLabels, insets, campusCamera, cameraSnap, room, guidance, onRoomSelect, selectedService, review }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const instance = useRef<Map | null>(null)
   const loadedMap = useRef<Map | null>(null)
   const markers = useRef<MapMarker[]>([])
   const interiorId = interior?.features[0]?.properties.campusId ?? null
-  const latest = useRef({ onSelect, onProviderSelect, onRoomSelect, selected, interiorId, reference })
+  const latest = useRef({ onSelect, onProviderSelect, onRoomSelect, selected, interiorId, reference, review })
   const providerLayers = useRef<LayerSpecification[]>([])
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
@@ -86,7 +105,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
   const streetCamera = useRef<{ center: [number, number]; zoom: number; bearing: number; pitch: number } | null>(null)
   const idleKey = useRef('')
 
-  useEffect(() => { latest.current = { onSelect, onProviderSelect, onRoomSelect, selected, interiorId, reference } }, [onSelect, onProviderSelect, onRoomSelect, selected, interiorId, reference])
+  useEffect(() => { latest.current = { onSelect, onProviderSelect, onRoomSelect, selected, interiorId, reference, review } }, [onSelect, onProviderSelect, onRoomSelect, selected, interiorId, reference, review])
   useEffect(() => {
     if (!container.current) return
     // oxlint-disable-next-line react/set-state-in-effect -- A recreated map must wait for its own load event.
@@ -100,7 +119,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
         maxPitch: 60,
         renderWorldCopies: false,
         attributionControl: { compact: true },
-        transformRequest: (url, type) => ({ url: type === 'Tile' ? fTileRequest(url) : url }),
+        transformRequest: (url, type) => ({ url: type === 'Tile' ? campusTileRequest(url) : url }),
       })
     } catch (cause) {
       // oxlint-disable-next-line react/set-state-in-effect -- WebGL construction failure must be visible.
@@ -180,7 +199,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       map.addSource('reference-footprints', { type: 'geojson', data: latest.current.reference.footprints })
       map.addLayer({ id: 'reference-hit', type: 'fill', source: 'reference-footprints', paint: { 'fill-opacity': 0 } })
       map.addLayer({ id: 'reference-selection', type: 'line', source: 'reference-footprints',
-        filter: ['==', ['get', 'campusId'], ''], paint: { 'line-color': '#d08b0c', 'line-width': 4 } })
+        filter: ['==', ['get', 'campusId'], ''], paint: { 'line-color': '#168251', 'line-width': 4 } })
       map.addSource('reference-buildings', { type: 'geojson', data: campusBuildingShells(latest.current.reference) })
       map.addLayer({ id: 'reference-shells', type: 'fill-extrusion', source: 'reference-buildings',
         minzoom: 14,
@@ -195,7 +214,8 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       map.addSource('reference-interior', { type: 'geojson', data: empty })
       map.addLayer({ id: 'reference-surfaces', type: 'fill-extrusion', source: 'reference-interior',
         filter: ['!=', ['get', 'kind'], 'wall'],
-        paint: { 'fill-extrusion-color': ['case', ['==', ['get', 'kind'], 'surface'], '#faf8f1', '#d6e3e7'],
+        paint: { 'fill-extrusion-color': ['case', ['==', ['get', 'kind'], 'surface'], '#faf8f1', ['==', ['get', 'kind'], 'stair'], '#e4d3a8',
+          ['==', ['get', 'kind'], 'lift'], '#8da0a8', '#d6e3e7'],
           'fill-extrusion-opacity': 1, 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'] } })
       map.addLayer({ id: 'reference-walls', type: 'fill-extrusion', source: 'reference-interior',
         filter: ['==', ['get', 'kind'], 'wall'],
@@ -203,14 +223,22 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
           'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'] } })
       map.addSource('reference-floor-route', { type: 'geojson', data: empty })
       map.addLayer({ id: 'reference-floor-route', type: 'fill-extrusion', source: 'reference-floor-route',
-        paint: { 'fill-extrusion-color': '#168251', 'fill-extrusion-base': .4, 'fill-extrusion-height': .44 } })
+        paint: { 'fill-extrusion-color': '#168251', 'fill-extrusion-base': ['get', 'base'], 'fill-extrusion-height': ['get', 'height'] } })
       // Same calculated path as the floor stripe; it stays readable when zoomed out and fades as the stripe widens.
-      map.addSource('reference-route-line', { type: 'geojson', data: empty })
+      // A gradient (not a plain colour) lets the route draw itself from start to finish.
+      map.addSource('reference-route-line', { type: 'geojson', data: empty, lineMetrics: true })
       for (const [id, color, width] of [['reference-route-casing', '#ffffff', 3], ['reference-route-line', '#168251', 0]] as const) {
         map.addLayer({ id, type: 'line', source: 'reference-route-line', layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'],
+          paint: { 'line-gradient': routeGradient(color, 1), 'line-width': ['interpolate', ['linear'], ['zoom'],
             14, 3 + width, 17, 6 + width, 18.8, 7 + width, 19.4, 0] } })
       }
+      // Review mode: one circle per door, entrance, stair or lift. Green ring = checked on site, red = a guessed door.
+      map.addSource('review-points', { type: 'geojson', data: empty })
+      map.addLayer({ id: 'review-points', type: 'circle', source: 'review-points', paint: {
+        'circle-radius': ['case', ['get', 'selected'], 10, 6.5],
+        'circle-color': ['match', ['get', 'kind'], 'door', '#2563eb', 'entrance', '#d97706', 'stair', '#7c3aed', '#0f766e'],
+        'circle-stroke-width': ['case', ['get', 'selected'], 4, 2.5],
+        'circle-stroke-color': ['case', ['get', 'selected'], '#111827', ['get', 'verified'], '#16a34a', ['get', 'guessed'], '#dc2626', '#ffffff'] } })
       const allPlaces = [...places, ...campusReference.places.filter((place) => !places.some((item) => item.id === place.id))]
       markers.current = allPlaces.map((place) => {
         const button = document.createElement('button')
@@ -235,6 +263,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
       const nativePoiIds = providerLayers.current.filter((layer) => 'source-layer' in layer && layer['source-layer'] === 'poi').map((layer) => layer.id)
       const poiIds = ['campus-pois', ...nativePoiIds]
       map.on('click', (event) => {
+        if (latest.current.review) { latest.current.review.onClick([event.lngLat.lng, event.lngLat.lat]); return }
         const interiorHit = map.queryRenderedFeatures(event.point, { layers: ['reference-walls', 'reference-surfaces', 'reference-shells', 'reference-hit'] })[0]
         if (typeof interiorHit?.properties.roomCode === 'string') {
           latest.current.onRoomSelect(interiorHit.properties.roomCode)
@@ -291,7 +320,8 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     map.getSource<GeoJSONSource>('reference-footprints')?.setData(reference.footprints)
     map.getSource<GeoJSONSource>('reference-buildings')?.setData(campusBuildingShells(reference))
     const selection = places.find((place) => place.id === selected)
-    map.setFilter('campus-selection', ['==', ['get', 'campusId'], selection?.kind === 'parking' ? selected ?? '' : ''])
+    // Outline whatever is chosen on the real map: a lot or any building (F has its own outline).
+    map.setFilter('campus-selection', ['==', ['get', 'campusId'], selection && selection.id !== 'F' ? selected ?? '' : ''])
     map.setFilter('campus-parking', ['==', ['get', 'kind'], 'parking'])
     for (const layer of providerLayers.current) {
       map.setLayoutProperty(layer.id, 'visibility', schematic ? 'none' : layer.layout?.visibility ?? 'visible')
@@ -384,13 +414,66 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
     map.setPaintProperty('reference-surfaces', 'fill-extrusion-color', ['case',
       ['==', ['get', 'roomCode'], activeRoom?.code ?? ''], '#edbe64',
       ['==', ['get', 'kind'], 'threshold'], '#a8b7ae',
+      ['==', ['get', 'kind'], 'stair'], '#e4d3a8',
+      ['==', ['get', 'kind'], 'lift'], '#8da0a8',
       ['==', ['get', 'kind'], 'surface'], '#faf8f1', '#d6e3e7'])
     const shown = reference.geographic ? guidance : null
-    map.getSource<GeoJSONSource>('reference-floor-route')?.setData({ type: 'FeatureCollection', features: shown
-      ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [shown.floorStripe] } }] : [] })
+    const stripes = shown && interior && typeof floorView === 'number' ? routeStripes(shown.points, shown.levels, floorView) : []
+    map.getSource<GeoJSONSource>('reference-floor-route')?.setData({ type: 'FeatureCollection', features: stripes.map((ring) => ({
+      type: 'Feature', properties: { base: Math.max(0, floorElevation(floorView as number)) + .4, height: Math.max(0, floorElevation(floorView as number)) + .44 },
+      geometry: { type: 'Polygon', coordinates: [ring] } })) })
     map.getSource<GeoJSONSource>('reference-route-line')?.setData({ type: 'FeatureCollection', features: shown
       ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: shown.points } }] : [] })
   }, [interior, room, guidance, floorView, ready, reference.geographic])
+
+  const reviewPoints = review?.points
+  useEffect(() => {
+    const map = instance.current
+    if (!map || !ready || loadedMap.current !== map) return
+    map.getSource<GeoJSONSource>('review-points')?.setData({ type: 'FeatureCollection', features: (reviewPoints ?? []).map((point) => ({
+      type: 'Feature', properties: { kind: point.kind, verified: point.verified, guessed: point.guessed, selected: point.selected },
+      geometry: { type: 'Point', coordinates: point.position } })) })
+  }, [reviewPoints, ready])
+
+  // When a new route appears it draws itself from the start, then drops a pin at the destination.
+  const routePoints = guidance?.points
+  useEffect(() => {
+    const map = instance.current
+    if (!map || !ready || loadedMap.current !== map || !routePoints || !reference.geographic) return
+    const start = document.createElement('div')
+    start.className = 'route-start'
+    start.setAttribute('role', 'img')
+    start.setAttribute('aria-label', 'Route start')
+    const end = document.createElement('div')
+    end.className = 'route-end'
+    end.setAttribute('role', 'img')
+    end.setAttribute('aria-label', 'Destination')
+    const markers = [
+      new Marker({ element: start }).setLngLat(routePoints[0]).addTo(map),
+      new Marker({ element: end, anchor: 'bottom' }).setLngLat(routePoints[routePoints.length - 1]).addTo(map),
+    ]
+    const paint = (progress: number) => {
+      map.setPaintProperty('reference-route-casing', 'line-gradient', routeGradient('#ffffff', progress))
+      map.setPaintProperty('reference-route-line', 'line-gradient', routeGradient('#168251', progress))
+    }
+    let frame = 0
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) paint(1)
+    else {
+      const began = performance.now()
+      const step = (now: number) => {
+        const t = Math.min(1, (now - began) / 1100)
+        paint(1 - (1 - t) ** 3)
+        if (t < 1) frame = requestAnimationFrame(step)
+      }
+      paint(0)
+      frame = requestAnimationFrame(step)
+    }
+    return () => {
+      cancelAnimationFrame(frame)
+      markers.forEach((marker) => marker.remove())
+      if (instance.current === map) paint(1)
+    }
+  }, [routePoints, reference.geographic, ready])
 
   useEffect(() => {
     const map = instance.current
@@ -515,7 +598,7 @@ export default function GeographicCampusMap({ footprints, places, parkingArea, b
 
   return <div className="geographic-map">
     <div ref={container} className="geographic-canvas" aria-label="3D campus map" />
-    {!ready && !error && <div className="geo-message" role="status">Loading the real-world campus map...</div>}
+    {!ready && !error && <div className="geo-message" role="status">Warming up the campus map…</div>}
     {error && <div className="geo-message" role="alert"><p>{error}</p>
       <button type="button" onClick={() => { setReady(false); setError(''); setAttempt((value) => value + 1) }}>Retry map</button>
       <a href={sourceUrl} target="_blank" rel="noreferrer">Open source PDF</a>

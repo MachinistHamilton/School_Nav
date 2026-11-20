@@ -1,6 +1,80 @@
 # Development milestones
 
-## Current iteration - Scope: From and To routes on a campus-locked map
+## Current iteration - Review mode for doors, stairs and entrances
+
+- [x] `campusOverrides.json`: hand corrections layered over the generated indoor data (move or
+  verify a door, give a room with no door one, add/move/hide/verify entrances, stairs and lifts).
+  Regenerating `campusIndoor.json` never loses them.
+- [x] Review panel (About > Review doors and stairs): pick building and floor, click a dot or
+  list entry, move, mark "checked on site", add or hide items, place doors for rooms with no
+  route, then copy/download the JSON. Drafts live in this browser and drive routing after a reload.
+- [x] Routes say when a destination door was checked on site.
+- [x] Tests for the overrides, the inverse registration (map click to plan point) and a draft
+  making K201 routable; browser flow checked in Edge.
+- [ ] Fix K2's floor alignment (review mode moves dots, not floors): add a per-floor nudge override.
+- [ ] Phone layout for the review panel (built for desktop).
+- [ ] Use the review mode to check every building on site; commit the saved file.
+
+## Previous iteration - Student features and engineering health
+
+- [x] Step-free route option (remembered per browser): avoids outdoor steps and indoor
+  staircases, climbs by lift, and says when no step-free way exists. A2 and H2 draw no lift
+  on their plans, so they report that. All other floors stay routable.
+- [x] Measured routing cost: graph build about 0.3 s, a route about 10 ms; no restructuring needed.
+- [x] Dependencies checked: only patch bumps are outstanding (maplibre-gl, oxlint, pbf).
+- [ ] Door/stair/entrance review mode that saves overrides over the generated data.
+- [ ] Offline (PWA), saved classes, nearest-washroom style search.
+- [ ] Move the browser journey scripts into the repo with CI.
+- [ ] Lazy-load per-building indoor data if the 724 kB main chunk matters on phones.
+
+## Previous iteration - Every building: all doors, stairs, aligned floors
+
+- [x] Doors for (almost) every room in all nine plan-derived buildings: 358 of 361 have one
+  and 356 are routable; F gained openings for every room on its corridor (11 of 19).
+- [x] Cleaned room, corridor and shell outlines per floor replace the raw plan shapes.
+- [x] Stairs and lifts detected from the plans, drawn (stepped ramps, shafts) and linked
+  between floors; routes change floor and say which stairs or lift to take.
+- [x] Floors aligned to each other (scale and shift) from footprints, stairs and tread depth.
+- [x] Each floor shows only its own part of a multi-floor route.
+- [x] Upper floors are routable (previously only floors with an entrance were).
+- [ ] K2: the north-west wing is clipped on the plan (K201, K203, K209 have no outline) and
+  K210/K241 on its long wing are not joined; K's floor alignment is the weakest.
+- [ ] F: F117, F125A and F126A to F130 border no corridor on the sheet and have no way in.
+- [ ] Field-verify doors, stairs and entrances; assumed doors (`est` 1 to 2, F's eight)
+  are guesses from wall geometry.
+- [ ] Lifts are only used where the plan draws the standard lift badge.
+
+## Previous iteration - Register every building, derive doors and entrances
+
+- [x] Fit every supplied plan (A, C, D, E, H, J, K, M, N) to its OSM footprint
+  (`scripts/fitCampusRegistrations.mjs`); F agrees with its hand registration.
+- [x] One geographic scene for all buildings; provider polygons removed for each.
+- [x] Derive doorways, entrance arrowheads and corridor paths from the plan drawings
+  (`scripts/buildCampusIndoor.mjs`, `campusIndoor.json`).
+- [x] Join them to the outdoor walkway graph; route lots and rooms to about 235 rooms,
+  with a building-crossing penalty and from/to hubs at real entrances.
+- [x] Open wall gaps and thresholds at derived doors; floor gating for any building.
+- [x] Tests: every routable room reaches every lot route, no cut-through, same-floor
+  indoor routes, door gaps.
+- [ ] Rooms without a found door (H1, K2 and merged regions) and floors without an
+  entrance (most upper floors).
+- [ ] Stairs and lifts so routes can cross floors.
+- [ ] Field-verify doors and entrances; K's fit (IoU .69) is the weakest.
+
+## Previous iteration - Routes to every building, with character
+
+- [x] Route from any lot, building, service or room to every campus building at an
+  approximate entrance (footpath end at the wall, else closest path), labelled as such.
+- [x] Keep the real campus map in view whenever a start is chosen; outline the chosen building.
+- [x] Report two places inside one unmapped building as not routable, with the reason.
+- [x] Step-by-step directions as relative turns.
+- [x] Character: greeting header, quick-pick chips, route draws itself, start dot and
+  destination pin, arrival message; all animation honours reduced motion.
+- [x] Roomier route framing on desktop and phone.
+- [x] Mark doors for the other buildings (derived from plans; see the current iteration).
+- [x] Register another building's floors to the map, as was done for F, so rooms route indoors.
+
+## Previous iteration - Scope: From and To routes on a campus-locked map
 
 - [x] Remove live location: the geolocation hook, Current location section, GPS dot,
   accuracy ring and lot detection. The student chooses From.

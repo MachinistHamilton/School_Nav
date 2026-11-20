@@ -16,8 +16,8 @@ existing floor in place, or search F114 in To. Only F's provider polygon is
 replaced, even where it shares a vector-tile feature ID with other buildings.
 Exterior, Top-down, 3D buildings and Follow preview remain on the same map.
 F's plan is proportionally aligned to its OSM facade; this is approximate,
-not surveyed or proof of indoor GPS accuracy. Other interiors retain their
-existing schematic previews while this approach is tested.
+not surveyed or proof of indoor GPS accuracy. Every other building with a plan is
+now fitted to its footprint too (`scripts/fitCampusRegistrations.mjs`).
 
 Use the two searchable dropdowns:
 
@@ -53,16 +53,23 @@ room), and it does not give driving directions. The map is locked to the campus
 and a small margin, and opens top-down.
 
 A route starts at the middle of the chosen lot and follows mapped OpenStreetMap
-sidewalks, paths and parking aisles to Building F's south entrance and, inside, to
-F110, F112 or F114. Other destinations say they have no mapped entrance yet and
-draw nothing. The paths are community data and the entrance/doors come from the
-plans; field-check both. Tap a parking lot on the map to set **From**.
+sidewalks, paths and parking aisles. In Building F and the nine other buildings with
+plans, doors, entrances, corridors, stairs and lifts are **derived from the plan
+drawings** (`node scripts/buildCampusIndoor.mjs`, then
+`node scripts/alignCampusFloors.mjs`), so about 370 of 380 rooms route from any lot,
+including upstairs rooms (the route says which stairs or lift to take). A room with no
+way in on the plan is reached at the building's entrance and the route says so. Other
+buildings and services end at an **approximate entrance**: the end of a footpath that
+meets the building, else the closest path. The paths are community data and the doors
+come from the plans; field-check both. Tap a parking lot on the map to set **From**,
+or use the quick-pick chips. The route panel also lists **step-by-step** directions
+(relative turns), the route draws itself from a start dot to a destination pin, and
+you get a small "You made it!" moment when a Follow preview reaches the end.
 
 The From/To panel holds the route summary and collapsible **Destination details**;
 nothing floats over the map. The floor and camera menus and Follow Back/Next sit at
 the map's bottom-left. **Buildings & landmarks** expands without a modal. The F
-floor appears on the geographic map; other interiors retain their schematic
-previews and individual floor controls.
+floor appears on the geographic map, as does every other registered building.
 
 To refresh the walkway data: `node scripts/importCampusWalkways.mjs` (optionally
 pass a saved Overpass JSON response when the public servers are busy).

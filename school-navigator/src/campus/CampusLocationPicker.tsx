@@ -42,7 +42,7 @@ export default function CampusLocationPicker({ label, value, onSelect, onClear, 
     <input id={id} ref={input} role="combobox" aria-label={label === 'From' ? 'Current location' : 'Destination'}
       aria-autocomplete="list" aria-expanded={open} aria-controls={`${id}-options`}
       aria-activedescendant={open && active >= 0 ? `${id}-${active}` : undefined}
-      autoComplete="off" placeholder={label === 'From' ? 'Where are you?' : 'Room, building or service'}
+      autoComplete="off" placeholder={label === 'From' ? 'Where are you starting?' : 'Where to? Room, building or service'}
       value={editing ? query : value?.label ?? ''} onFocus={() => {
         setEditing(true); setQuery(''); setOpen(true); setActive(-1); onOpen()
       }} onClick={() => {
