@@ -238,4 +238,27 @@ for this project I used Github Copilot inside VScode to develope my app by promp
 
   - Actual GPS or Mobile data location to pin point user location would be nice to develop.
 
-  - A message and alert banner for school alerts like snow closures would be really good. 
+  - A message and alert banner for school alerts like snow closures would be really good.
+
+
+  # VIBE CODING REFLECTION
+  1) What did AI do particularaly well ?
+  AI did a really good job of getting a quick start template up and running.
+  The architecture choice was normal and what i would have picked my self.
+
+  2) What did AI do poorly ?
+  AI did a really bad job with interpriting CAD 2D floor plans and extracting data to render a 3D model. I know it wa sasking a lot but i did not feel it was unreasonable task.
+
+  3) How did you verify AI-generated code ?
+  I verified functionality of the code by test running the Application and running a Vite virtual instance for the app, displaying usefull terminal output.
+
+  4) How did your prompts evolve ?
+  At the start is easy to prompt, but then after mutliple iterations i found i reached a point where AI just would not progess the situation anymore. It seamed to reach a maximum recall on the conversation and jsut started looking at the last prompt instead of the .MD documents to see what we are working on. So my prompts became hyper specific and rageful. 
+
+  5) What did you learn ?
+    I learned AI is very capeable but limited in how it interperates your vision.
+    As in that AI knows everything about coding but cannot do anything origional.
+
+    6) Would you trust AI to build a whole application without human supervision.
+    Not at this time, no i would not trust AI to be unsupervised. 
+    I have just experienced to many times where AI just goes off target and then doubles down on being off target. AI sometimes feels like being correct is second to making the user feel engauged.
