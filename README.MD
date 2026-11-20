@@ -259,14 +259,12 @@ for this project I used Github Copilot inside VScode to develope my app by promp
     I learned AI is very capeable but limited in how it interperates your vision.
     As in that AI knows everything about coding but cannot do anything origional.
 
-    6) Would you trust AI to build a whole application without human supervision.
-    Not at this time, no i would not trust AI to be unsupervised. 
-    I have just experienced to many times where AI just goes off target and then doubles down on being off target. AI sometimes feels like being correct is second to making the user feel engauged.
+    6) Would you trust AI to build a whole application without human supervision.Not at this time, no i would not trust AI to be unsupervised.I have just experienced to many times where AI just goes off target and then doubles down on being off target. AI sometimes feels like being correct is second to making the user feel engauged.
 
 
 
-![Screeen shot 1](C:\school\School_Nav\screenshot1.png)
+![Screeen shot 1](School_Nav\screenshot1.png)
 
 
 
-![Screeen shot 1](C:\school\School_Nav\screenshot2.png)
+![Screeen shot 1](School_Nav\screenshot2.png)
