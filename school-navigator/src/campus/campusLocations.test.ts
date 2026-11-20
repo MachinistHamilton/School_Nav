@@ -7,6 +7,7 @@ import { campusDestinationUrl, readCampusDestination } from './campusLinks'
 import { fGeographicPoint } from './interiors/fGeographicPilot'
 import { fRouteStripe, geographicGuidanceSteps, routeStripes } from './interiors/campusGuidance'
 import { routeDirections } from './campusDirections'
+import catwalks from './campusCatwalks.json'
 
 function choice(query: string) {
   const matches = searchCampusLocations(query)
@@ -240,6 +241,19 @@ describe('Manual campus journey endpoints', () => {
     // Floors in different buildings meet at the arrows each plan draws to its neighbour: same floor number.
     const pairs = passages.map(({ from, to }) => [from, to].map((id) => id.split(':').slice(1, 3).join(':')).sort().join(' ~ '))
     for (const pair of ['C:2 ~ E:2', 'C:2 ~ K:2', 'C:3 ~ K:3', 'C:1 ~ K:1', 'C:1 ~ E:1', 'E:1 ~ H:1', 'H:2 ~ N:2']) expect(pairs, pair).toContain(pair)
+  })
+  it('crosses between buildings along the covered walkway, not straight over open ground', () => {
+    const lot = campusLocationChoices.find((item) => item.featureId === 'parking-K')!
+    const room = campusLocationChoices.find((item) => item.room?.code === 'A163')!
+    const result = planCampusJourney(lot, room)
+    if (result.status !== 'ready') throw new Error('Expected a route')
+    // C and J are joined by a mapped walkway (campusCatwalks.json); the route passes through its two ends.
+    const ends = catwalks.find((walk) => walk.building === 'C' && walk.reaches === 'J')!
+    for (const end of [ends.from, ends.to] as [number, number][]) {
+      expect(Math.min(...result.points.map((point) => metresBetween(point, end))), 'route passes along the walkway').toBeLessThan(1)
+    }
+    // Every walkway found joins two buildings that both have plans, except K to Founders (B has none).
+    expect(catwalks.map((walk) => `${walk.building}${walk.reaches}`).sort()).toEqual(['CE', 'CJ', 'CM', 'HN', 'KB'])
   })
   it('lets a route cut through a building, and between buildings that connect', () => {
     const find = (code: string) => campusLocationChoices.find((item) => item.room?.code === code)!

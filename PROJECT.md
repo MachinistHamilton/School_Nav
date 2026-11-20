@@ -76,7 +76,7 @@ areas along interior wall lines, and then derives:
 
 `campusWalkingGraph.ts` adds each floor to the walking graph (room, doorway, corridor,
 entrance, stair, lift), joins each entrance to the nearest point of up to three OSM walkways
-(<= 90 m) with a 12 m door cost, and links entrances of different buildings within 30 m on
+(<= 90 m) with a 30 m door cost, and links entrances of different buildings within 30 m on
 the same level, so a route may cut through a building and between connected buildings (the
 route note says to check it is open). It links each
 stair or lift to the one directly above or below it (mutual nearest within 12 m; a flight

@@ -4,6 +4,7 @@ import { geographicFootprints, geographicPlaces, type LngLat } from './campusGeo
 import type { Point2 } from '../types/school'
 import walkways from './campusWalkways.json'
 import { activePaths } from './campusPaths'
+import catwalks from './campusCatwalks.json'
 import { fGeographicPoint } from './interiors/fGeographicPilot'
 import { fSimpleFloor, fThresholds } from './interiors/fSimpleFloor'
 import { fEntrances, planRooms } from './interiors/interiorPlans'
@@ -156,7 +157,7 @@ connect('south-spur', nearestWalkway(nodes.get('south-spur')!))
 // says so, and placed with the fitted registration. They are approximate unless marked verified.
 // Walking through a door costs this much extra (opening it, slowing down), so a route goes through a
 // building only when that saves a real walk. Students do cut through buildings; this lets the graph.
-const doorCost = 12
+const doorCost = 30
 // A route stops this far inside a room's door.
 const roomDepth = 2
 export const maxEntranceGap = 90
@@ -280,10 +281,31 @@ for (const [buildingId, levels] of Object.entries(indoor)) {
 export const passages: { from: string; to: string; metres: number }[] = []
 const linkGap = 50
 const linked = new Set<string>()
+// Covered walkways between buildings (campusCatwalks.json, found by scripts/findCatwalks.mjs from thin strips
+// of the footprints). Where a plan's link or door lies near one end and the other building's near the other,
+// the way between them runs along the walkway, not straight across open ground.
+const walkwayJoined = new Set<string>()
+catwalks.forEach((walk, w) => {
+  const reach = (list: typeof entryList, level: number, at: LngLat, within: number) => list.filter((e) => e.level === level)
+    .map((e) => ({ e, m: metresBetween(nodes.get(e.id)!, at) })).filter(({ m }) => m <= within).sort((p, q) => p.m - q.m)[0]?.e
+  const levels = new Set(entryList.filter((e) => e.buildingId === walk.building).map((e) => e.level))
+  for (const level of levels) {
+    const a = reach(entryList.filter((e) => e.buildingId === walk.building), level, walk.from as LngLat, 20)
+    const b = reach(entryList.filter((e) => e.buildingId === walk.reaches), level, walk.to as LngLat, 35)
+    if (!a || !b) continue
+    const [w0, w1] = [`walkway:${w}:${level}:0`, `walkway:${w}:${level}:1`]
+    nodes.set(w0, walk.from as LngLat); nodes.set(w1, walk.to as LngLat)
+    for (const [id, source] of [[w0, a.id], [w1, b.id]] as const) { nodeLevel.set(id, level); nodePlan.set(id, nodePlan.get(source)!) }
+    connect(a.id, w0); connect(w0, w1); connect(w1, b.id)
+    walkwayJoined.add(`${a.buildingId}|${b.buildingId}|${level}`); walkwayJoined.add(`${b.buildingId}|${a.buildingId}|${level}`)
+    passages.push({ from: a.id, to: b.id, metres: metresBetween(nodes.get(a.id)!, walk.from as LngLat) + walk.length + metresBetween(walk.to as LngLat, nodes.get(b.id)!) })
+  }
+})
+const straight = (a: typeof entryList[number], b: typeof entryList[number]) => !walkwayJoined.has(`${a.buildingId}|${b.buildingId}|${a.level}`)
 for (let i = 0; i < entryList.length; i++) {
   for (let j = i + 1; j < entryList.length; j++) {
     const [a, b] = [entryList[i], entryList[j]]
-    if (a.buildingId === b.buildingId || a.level !== b.level) continue
+    if (a.buildingId === b.buildingId || a.level !== b.level || !straight(a, b)) continue
     const metres = metresBetween(nodes.get(a.id)!, nodes.get(b.id)!)
     if (metres > passageGap) continue
     connect(a.id, b.id)
@@ -292,7 +314,7 @@ for (let i = 0; i < entryList.length; i++) {
   }
 }
 for (const a of entryList.filter((entry) => entry.passage)) {
-  const near = entryList.filter((b) => b.buildingId !== a.buildingId && b.level === a.level)
+  const near = entryList.filter((b) => b.buildingId !== a.buildingId && b.level === a.level && straight(a, b))
     .map((b) => ({ b, metres: metresBetween(nodes.get(a.id)!, nodes.get(b.id)!) })).filter(({ metres }) => metres <= linkGap).sort((p, q) => p.metres - q.metres)[0]
   if (!near || linked.has(`${a.id}|${near.b.id}`) || linked.has(`${near.b.id}|${a.id}`)) continue
   connect(a.id, near.b.id)

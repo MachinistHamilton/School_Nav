@@ -1,5 +1,13 @@
 # Architecture decisions
 
+## Draw covered walkways from the footprints, and route along them
+
+OpenStreetMap draws the covered walkways between buildings as thin strips of the building footprints
+(C to J is 3.5 m wide and 12.7 m long). `findCatwalks.mjs` rasterises the footprints, opens each with a
+radius thicker than a walkway, and keeps what is left where it touches another building. Joining the plans'
+link arrows by a straight line put the route across open ground; now the route runs entrance, strip,
+entrance on that floor. The result is committed (`campusCatwalks.json`) so the app never does the geometry.
+
 ## Read the plans' arrows to the next building as passages
 
 Each plan draws an arrow at the end of a hall that leaves toward a neighbouring building. On the ground
@@ -42,7 +50,7 @@ A "Map | Inside" switch was missed by the user and clicking to see a plan is not
 plan now opens by itself beside the map (below it on phones) whenever a room is the From or To, with
 Expand / Hide and a reopen pill; the choice is keyed to the From/To pair so a new route resets it.
 For routing, students walk through buildings, so a flat 400 m building penalty was wrong. Each
-entrance now joins the walkways at the nearest point of up to three ways, a door costs 12 m, ground
+entrance now joins the walkways at the nearest point of up to three ways, a door costs 30 m (it was 12 m, which let a route step into a building and straight out again to save a few metres; 30 m keeps cut-throughs for real savings, such as joining connected buildings), ground
 crossing inside a building is cheap, and entrances of different buildings within 30 m on one level
 are linked as passages (distance-based because registration error is several metres). The route
 note warns that a cut-through building must be open, as there is no opening-hours data.

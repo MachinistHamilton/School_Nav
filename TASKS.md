@@ -1,7 +1,40 @@
 # Development milestones
 
+## Review - app vs the supplied floor plans (accuracy and usefulness)
+
+Method: directory vs plan labels, per-floor door/entrance/stair statistics, side-by-side renders of ten
+floors against the PDF images, and the earlier aerial-imagery check.
+
+- Accurate: all 361 listed rooms match the plan labels exactly (the only differences are labels the plans
+  print twice) and all are routable; halls, stairs, entrances and the plan-to-map placement of all ten
+  plans agree with the drawings.
+- [ ] Room outlines are the biggest gap: about 70% of rooms sit in an outline shared with two or more
+  others (K218-K240, A150/A152/A137/A139, E104/E121/E113/E117, H109-H117, M214-M245), so a destination
+  highlights the whole block and its door is the block's nearest hall edge. Fix: split merged shapes by
+  the plans' thin interior walls (floor.walls), falling back to nearest-label cells.
+- [ ] Missing outlines: K203, K209, H105A (drawn inside H106), a few small rooms (labels with no shape).
+- [ ] K's lifts are not detected (the plans draw four; the lift badge is not found as a round badge), so
+  step-free routing in K is not trustworthy. A, D and H draw none.
+- [ ] Door confidence: 24 guessed, 27 shared and 38 far from their room (of 361); review mode is the tool.
+- [ ] Building F is hand-built from its own data: F117, F125A, F126A-B, F127-F130 have no way in.
+- [ ] Building B (Founders) has no plan.
+- Usefulness gaps: rooms have no names (only F's do), so search is by code only; services (library,
+  theatre, registrar, bookstore) point to a building, not a room, though the plans draw their icons (K110
+  library, C108 theatre); washrooms, lifts and food are drawn but not searchable; no opening hours.
+
 ## Current iteration - Routes through connected buildings
 
+- [x] Covered walkways: the link between C and J (and C-E, C-M, H-N, K-B) was a straight 30 m line across
+  open ground and rooftops. `scripts/findCatwalks.mjs` finds the walkways as thin strips on the OSM
+  footprints (`campusCatwalks.json`); a plan link near one end and the other building's near the other
+  now join along the strip (entrance, strip, entrance), and the straight shortcut is dropped for that
+  building pair and floor. Parking K to A163 now follows the C-J walkway.
+- [ ] Walkway strips have no plan drawing, so the plan view shows the route ending at one door and
+  resuming at the next building's; consider a "walkway to Building J" connector on the plan.
+- [ ] K-B walkway is found but Building B has no plan.
+- [x] Door cost raised from 12 m to 30 m. Parking K to A163 stepped into K for 40 m, back out, then into J
+  and A; now it is one indoor walk (K, C, J, A, 411 m). Across 1,274 sampled routes the "in and out again"
+  hops fell from 327 to 58 for 7 m more walking on average (388 to 395 m); the D to K219 route is unchanged.
 - [x] A route now ends (or starts) 2 m inside the room's door instead of at the room's centre, so the last
   leg is short and the pin sits at the doorway.
 - [ ] Nearest entrance: on 1,022 sampled lot-to-room routes the chosen walk is shorter than, or within 15%
